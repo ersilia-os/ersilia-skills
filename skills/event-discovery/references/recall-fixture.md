@@ -46,9 +46,10 @@ appeared.
 | 9th Pan-African Malaria Conference (PAMC 9, MIM Society) | Kigali, Rwanda | 2027-04-26 | malaria axis | Only Africa entry in the 2026-08-19 run; also the only test of the malaria axis. |
 | ESCMID Global 2027 | Stockholm, Sweden | 2027-04-09 | AMR axis | The AMR venue whose absence proved the pathogen list was a filter and never a search axis. |
 | 2nd Theodor Bilharz Conference | Leiden, Netherlands | 2027-06-09 | schistosomiasis axis | S. mansoni had no venue in any earlier report. |
-| XXVIII Latin American Congress of Parasitology (FLAP) | Cartagena de Indias, Colombia | 2026-10-27 | Leishmania/Chagas axis | First South-America hit in any report — guards the continent floor. |
+| BSP Trypanosomiasis & Leishmaniasis Seminar 2027 | Antwerp, Belgium | 2027-09-14 | Leishmania/Chagas axis | Replaced FLAP 2026 on 2026-11-02. Found only by the kinetoplastid query, not by any source row. |
 | AI4DD — AI for Drug Discovery (NeurIPS 2026 workshop) | Sydney, Australia | 2026-12-11 | ML methods axis | Only Oceania entry, and the proof the rewritten ML-methods hint finds workshops rather than arXiv papers. |
-| MozFest 2026 (Mozilla Festival) | Barcelona, Spain | 2026-10-28 | Spain axis · community sources | Priority-4-only event that clears the second-reason test on Spanish reachability. |
+| Barcelona Health Innovation Week 2027 | Barcelona, Spain | 2027-02-15 | Spain axis · Biocat row | Replaced MozFest 2026 on 2026-11-02: the same lever, a priority-4-only event kept on Spanish reachability, and confirmed as a keep at review. |
+| ECTMIH 2027 — European Congress on Tropical Medicine and International Health | Barcelona, Spain | 2027-10-25 | Spain axis · FESTMIH / ISGlobal rows | The top pick of 2026-11-02, found by two independent slices. Was a must-exclude while it sat beyond the window. |
 | EMBO Workshop — mycobacterial infections | Paris, France | 2026-09-14 | TB axis · EMBO row | Recovered from the archived #networking backfill; TB, in Europe, with a live deadline. |
 | AI4Sci 2026 (2nd International Conference on AI for Science) | Mainz, Germany | 2026-10-05 | Pass A AI4Sci row | Recovered from the backfill; guards the AI-for-science row. |
 
@@ -59,7 +60,10 @@ window and filter rules that run *after* the pool is written.
 
 | Event | Location | Event date | Rule | Note |
 |---|---|---|---|---|
-| ECTMIH — European Congress on Tropical Medicine and International Health | Barcelona, Spain | 2027-10-25 | outside the window, no open deadline | Legitimately dropped. If it appears, the window rule or the beyond-window escape has broken. |
+| ISFMS 2027 — International Symposium on Frontiers in Molecular Science | Barcelona, Spain | 2027-09-14 | review call — MDPI / Sciforum | Cut at the 2026-11-02 review. In Barcelona and on-topic, so it tests that the MDPI call outranks reachability. |
+| International Electronic Conference on Antibiotics (ECA 2027) | Virtual | 2027-06-23 | review call — MDPI / Sciforum | Cut at the 2026-11-02 review. |
+| Biosecurity and Infectious Diseases (Keystone Symposia J2-2028) | Hanoi, Vietnam | 2027-09-20 | review call — viral / biosecurity | Cut at the 2026-11-02 review. In an LMIC, so it tests that 🌍 does not rescue an off-mission topic. |
+| CUGH Lima 2027 | Lima, Peru | 2027-02-25 | review call — global-health consortium, no drug discovery | Cut at the 2026-11-02 review. |
 
 ## Must never become an event
 

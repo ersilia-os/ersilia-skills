@@ -104,6 +104,41 @@ mapping to priority 4 alone is a drift candidate**. It needs a second, independe
 a named community tie, or Spanish reachability. Priority 4 plus general relevance is
 not enough.
 
+### Calls from review — apply these at Step 4, before the reviewer has to
+
+Each line is a cut or a keep the reviewer made at Step 7a. They are recorded so the next
+run makes the same call itself instead of presenting the same near-misses again. When a
+review produces a new call, add it here with its date, and add one of the cut events to
+the "Must exclude" table in `references/recall-fixture.md` so the next sweep is graded on
+it. Calls already set out elsewhere in this file, such as dropping CPHIA 2026 under the
+priority-4 test, are not repeated here.
+
+**Cut — drop at Step 4:**
+
+- **MDPI / Sciforum conferences** (ISFMS, the "Electronic Conference on …" series), even
+  in Barcelona. They are low-prestige, and their pages block verification, so they only
+  ever arrive as † rows. *(2026-11-02: ISFMS 2027, ECA 2027.)*
+- **ML-conference workshops off small molecules once their call has closed.** A NeurIPS /
+  ICML / ICLR workshop on protein design, simulation or force fields leaves no action
+  after its CFP closes: the only option is to fly somewhere for a one-day workshop on a
+  tangential topic. Workshops centred on small-molecule drug discovery stay in.
+  *(2026-11-02: SIMBIOCHEM II, GEM.)*
+- **Viral, biosecurity and pandemic-preparedness meetings**, even when held in an LMIC.
+  None of them cover the priority pathogens, and 🌍 does not rescue an off-mission topic.
+  *(2026-11-02: Keystone J2-2028, Hanoi.)*
+- **Academic global-health consortium meetings with no drug-discovery content.** These
+  are partnership or leadership gatherings such as CUGH, especially once their abstract
+  call has closed. *(2026-11-02: CUGH Lima 2027.)*
+
+**Kept — do not over-apply the cuts:**
+
+- **Industry informatics and screening expos with an AI-for-drug-discovery track** stay at
+  `Low` / `watch`. *(2026-11-02: Bio-IT World 2027, SLAS Europe 2027.)*
+- **AI-in-biology conferences with no drug-discovery track** stay at `Low`, when they are
+  reachable. *(2026-11-02: ISCB UK 2027.)*
+- **Barcelona life-science ecosystem weeks** stay on Spanish reachability, under the
+  priority-4 test. *(2026-11-02: Barcelona Health Innovation Week 2027.)*
+
 ### When someone asks "did we catch this event?"
 
 **That question is not automatically a recall bug.** Answer in this order:
@@ -610,6 +645,13 @@ Three things are the user's call at this gate, not the skill's:
   it is the user — not the skill — who overrules a judgement call. Say `none` when
   there were none, so its absence never reads as an omission.
 
+**When the user cuts or keeps events at this gate, record the call** in "Calls from review"
+under Not in scope, and add a cut event to the fixture's "Must exclude" table. **Do not
+put cut events in the ledger.** The ledger would only hide that one edition, and the next
+edition would come back unjudged. Leaving cut events out of the ledger means the next
+sweep meets them again, Step 4 has to drop them by rule, and the fixture checks that it
+did.
+
 If the user declines, keep the local file and stop. Do not partially publish —
 never run Step 8 without Step 9, or the report goes live silently.
 
@@ -631,7 +673,7 @@ REMOTE_PATH="events/$(basename "$REPORT")"
 
 # If a file already exists at that path, its blob sha is required to overwrite it.
 # Suppressing stderr is safe *here* (unlike Step 0): see the note below.
-SHA=$(gh api "repos/ersilia-os/digests/contents/$REMOTE_PATH" --jq .sha 2>/dev/null)
+SHA=$(gh api "repos/ersilia-os/digests/contents/$REMOTE_PATH" --jq .sha 2>/dev/null) || SHA=""
 
 gh api -X PUT "repos/ersilia-os/digests/contents/$REMOTE_PATH" \
   -f message="Add $(basename "$REPORT") (event discovery report)" \
@@ -647,6 +689,10 @@ gh api -X PUT "repos/ersilia-os/digests/contents/$REMOTE_PATH" \
   error if that was the real cause. There is no silent-wrong-outcome path. In
   Step 0 the same suppression is genuinely dangerous, because an empty result is
   a valid "nothing published yet" answer that lets the run proceed.
+- **The `|| SHA=""` is load-bearing.** On a 404, `gh api` prints the error body to
+  *stdout*, not stderr, so `2>/dev/null` alone leaves `$SHA` holding a JSON error
+  object, and the `PUT` then sends it as `sha`. On 2026-11-02 GitHub ignored it only
+  because the file was new. `gh` exits non-zero on a 404, so the fallback resets `$SHA`.
 - `base64` has no portable no-wrap flag — `-w0` is GNU-only and errors on
   macOS/BSD. `base64 < "$REPORT" | tr -d '\n'` works on both; keep it that way.
 - If `$SHA` came back non-empty, you're overwriting an existing remote report —
@@ -661,7 +707,7 @@ gh api -X PUT "repos/ersilia-os/digests/contents/$REMOTE_PATH" \
 
   ```bash
   python scripts/update_ledger.py --in /tmp/events_clean.json \
-    --ledger ~/.ersilia/events_seen.json --first-seen <YY-MM-DD of the report>
+    --ledger ~/.ersilia/events_seen.json --first-seen <YYYY-MM-DD of the report>
   ```
 
   This is what stops next month's digest repeating this month's list. It is idempotent, so
