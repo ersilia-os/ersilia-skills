@@ -253,12 +253,21 @@ def render(context, prepared_on):
             emoji = SUBTASK_EMOJI.get(subtask, "")
             tag = f"{emoji} {cell(subtask)}".strip()
 
+            # A model whose Publication is its own code repository has no paper at all —
+            # the LazySim similarity models of October 2026 point at ersilia-os/lazy-sim.
+            # Calling that a preprint, or linking it twice as Paper and Code, misstates it.
+            no_paper = (
+                not publication.get("doi")
+                and publication.get("raw_publication_field") == model.get("source_code")
+            )
             venue = " ".join(
                 " ".join(str(part).split())
                 for part in (publication.get("journal"), publication.get("year"))
                 if part
             )
-            if not publication.get("journal"):
+            if no_paper:
+                venue = ""
+            elif not publication.get("journal"):
                 # No container title means no journal version was deposited. Keyed on the
                 # record rather than on `Publication Type`, which is itself a field the
                 # scan flags as unreliable — eos5g6m declares "Peer reviewed" over an
@@ -278,7 +287,7 @@ def render(context, prepared_on):
             # OpenReview URL — otherwise published with a Code link and no paper at all,
             # which is the one case where the paper is hardest to find by other means.
             paper = publication.get("doi_url") or publication.get("raw_publication_field")
-            links = [f"[Paper]({paper})"] if paper else []
+            links = [f"[Paper]({paper})"] if paper and not no_paper else []
             if model.get("source_code"):
                 links.append(f"[Code]({model['source_code']})")
             joined = "<br>".join(links) or "—"

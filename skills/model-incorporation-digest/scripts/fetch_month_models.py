@@ -76,7 +76,7 @@ def resolve_one(entry):
         "raw_publication_field": entry.get("Publication"),
         "title": (crossref or {}).get("title", [None])[0]
         or (openalex or {}).get("title"),
-        "journal": (crossref or {}).get("container-title", [None])[0],
+        "journal": ((crossref or {}).get("container-title") or [None])[0],
         "year": entry.get("Publication Year"),
         "type": entry.get("Publication Type"),
         "open_access": ((openalex or {}).get("open_access") or {}).get("oa_status"),
