@@ -890,18 +890,22 @@ the tie-breaker between *attend* and *scout*, not a filter that removes top meth
 
 ## Cadence
 
-**Monthly, on the first Friday, invoked manually.** There is deliberately no
-cron job: the user runs the skill from a standing calendar reminder, because
-every report is reviewed before it is published (Step 7a) and an unattended run
-would have nothing to gate on.
+**Monthly, on the first weekday of the month, invoked manually.** That is the 1st,
+or the following Monday when the 1st falls on a weekend. It was the first Friday until
+2026-11-02, when it moved so that it shares a reminder with
+`model-incorporation-digest`: by the first weekday the previous month is complete.
+There is deliberately no cron job. The user runs both skills from one standing calendar
+reminder (RRULE `FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1`), because every report is
+reviewed before it is published (Step 7a) and an unattended run would have nothing to
+gate on. Intervals between first weekdays run 28–33 days, so Step 0's 20-day guard
+still clears every scheduled run.
 
 Do **not** offer to automate this with `/schedule`. Beyond the review gate,
-"first Friday" is not expressible in cron: in Vixie cron, when both
+"first weekday" is not expressible in cron: in Vixie cron, when both
 day-of-month and day-of-week are restricted they combine as **OR**, not AND, so
-`0 8 1-7 * 5` fires on the 1st–7th *and* on every Friday. Automating it
-correctly would need a Friday-only schedule plus a
-`[ "$(date +%-d)" -le 7 ] || exit 0` guard in the command — complexity with no
-payoff while a human is reviewing each run anyway.
+`0 8 1-3 * 1-5` fires on the 1st–3rd *and* on every weekday. Automating it
+correctly would need a weekday-only schedule plus a guard in the command —
+complexity with no payoff while a human is reviewing each run anyway.
 
 Because the cadence is monthly and Step 6 drops already-seen events, a typical
 run surfaces **few** events — often a handful, sometimes none. That is the
