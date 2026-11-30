@@ -113,12 +113,16 @@ through shows up in `build_queue.py` as "Blocked but dependency is met".
 |---|---|---|
 | reference_library_1M_v0 | isaura, bucket `isaura-public` | `reconcile_isaura.py` |
 | eosframes | `s3://eosvc-public/eosframes/output/ersilia_reference_library_v0/<snapshot>_transformer.json` | `check_s3.py` |
-| eosquality | `s3://eosvc-public/eosquality/output/scores_<set>_1000_<snapshot>.csv` (5 sets: drugs, inert, molecules, np_large, synthetic) and `artifacts_<model_id>/` | `check_s3.py` |
+| eosquality | `s3://eosvc-public/eosquality/output/ersilia_reference_library_v0/<snapshot>_domain.zip` | `check_s3.py` |
 
-The eosquality artifacts folder has no version in its name, so a new major version
-overwrites the previous one. `check_s3.py` reads the version from
-`artifacts_<model_id>/shared/metadata.json` and only counts a snapshot as complete when it
-matches.
+Both stores hold one file per snapshot, with the snapshot in the name, so a snapshot is done
+when its file exists. The eosquality store is the pre-fitted quantifier that `eosquality fit`
+writes (`scripts/build_quality.sh` in the eosquality repo; layout changed on 2026-11-30,
+ersilia-os/eosquality#35 and #39). Files under `eosquality/data/examples/` are example runs
+on five models, not precalculations; the scripts ignore them.
+
+`check_s3.py` skips a store that lists no files (not yet populated, or a failed read) and
+proposes nothing for it.
 
 ## Reading the table with the connector
 
