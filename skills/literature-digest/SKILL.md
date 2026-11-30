@@ -122,9 +122,14 @@ redundant — and the canonical home is the remote `ersilia-os/digests` repo, so
 remote is the authoritative check. Run both, **remote first**:
 
 ```bash
-python scripts/check_remote_digest.py --days 7
-python scripts/check_recent_digest.py --days 7
+python scripts/check_remote_digest.py --days 6
+python scripts/check_recent_digest.py --days 6
 ```
+
+`--days 6`, not 7: the guard blocks a digest dated `d >= today - days`, so on a weekly
+same-weekday cadence `--days 7` always trips on last week's digest and forces a manual
+override. This matches the unattended run (see Scheduling). The remote check still
+refuses to overwrite an existing file, so the narrower window does not risk clobbering.
 
 - If `check_remote_digest.py` exits non-zero, the remote was unreachable. **STOP** —
   do not silently fall through to the local check, because a successful local run
@@ -139,7 +144,7 @@ python scripts/check_recent_digest.py --days 7
 
 The cutoff is the date encoded in the filename (`YY-MM-DD-literature-digest.md`,
 or the legacy `YY-MM-DD-digest.md`), not the filesystem mtime. A digest dated within
-the last 7 days blocks a new run.
+the last 6 days blocks a new run.
 
 ### Step 1 — Load context
 
@@ -253,7 +258,13 @@ connector by what it covers, never by the inbox it reads.
    the email shows the target. For a long ToC email that overflows the tool output, fetch the
    thread with `messageFormat=PLAIN_TEXT` and parse the on-disk dump. Reading the threads in
    parallel subagents keeps the main context small; each subagent writes its own raw JSON and
-   you merge them.
+   you merge them. **Spawn those subagents on Sonnet** (`model: sonnet`). On 2026-11-30 an
+   Opus extraction subagent died with `API Error: ... safeguards flagged this message ...
+   [reasoning_extraction]` — the pathogen and antimicrobial vocabulary in a week of alerts
+   trips the safeguards, exactly as the Scheduling section records for headless runs. That is
+   not a tool error: retrying on Opus fails again, and doing the work in the main session
+   fails too, because the safeguards cover it as well. Surface the error text to the user and
+   re-run the step on Sonnet.
 3. Then normalise:
 
 ```bash
@@ -399,17 +410,36 @@ in Step 6 must speak to these answers.
 | # | Question | Pass criterion | If fail |
 |---|---|---|---|
 | 1 | **Input modality** | Accepts SMILES / InChI / molfile / SDF as the primary input. CPI (compound–protein interaction) models pass — the molecule is the primary input. | No 🤖. Surface as context with `(input: {modality})` annotation, in chapter 3 (methods) or wherever topical. |
+| 1b | **Generator input** (Generation only) | Runs from one seed SMILES, from property conditions, or unconditionally with an encoder or a way to start from a given molecule. Apply the generator-input rule in `references/hub-incorporation-criteria.md`. | Target-conditioned → 🤖❓ C8. Unconditional with no encoder and no seed start → 🤖❓ C9. Sets, several molecules, closed loops or non-small-molecule inputs → no 🤖. |
 | 2 | **Output** | Produces a numeric score, vector, label, or molecule(s) — i.e. something the Hub `predict` / `featurize` / `generate` interface can return. | No 🤖. |
 | 3 | **Task fit** | Slots into one of: Property prediction, Activity prediction, Featurization, Projection, Similarity search, Generation. | No 🤖; mention task mismatch. |
 | 4 | **Code availability** | A public repo URL (GitHub / GitLab / Codeberg / HuggingFace Space) is named in the paper or in the model/dataset release page. | No 🤖. (Independent of 💻 — see below.) |
 | 5 | **Weights availability** | Trained weights are released (HuggingFace, Zenodo, repo release, or supplementary). | 🤖 with `(weights: pending)` qualifier; flag for follow-up. |
-| 6 | **License** | Permissive enough for Ersilia redistribution — MIT, Apache-2.0, BSD-2/3-Clause, CC-BY, CC-BY-SA, MPL-2.0. CC-NC, GPL/AGPL-only, "research-only" or "non-commercial" all fail. | No 🤖. Note the license blocker in the body sentence and surface as context. |
+| 6 | **License** | Permissive enough for Ersilia redistribution — MIT, Apache-2.0, BSD-2/3-Clause, CC-BY, CC-BY-SA, MPL-2.0. CC-NC, GPL/AGPL-only, "research-only" or "non-commercial" all fail. **Read the licence off the repo, not the paper** (see below). | No 🤖. Note the license blocker in the body sentence and surface as context. |
 | 7 | **Inference reproducibility** | Dependencies are tractable — no proprietary library, no hardware lock-in beyond a single GPU, no cloud-API call required for inference — i.e. plausibly runnable inside an Ersilia model container. | 🤖 with `(infra: heavy)` qualifier; flag for follow-up. |
+
+**Check row 6 against the repository, in one call.** Papers say "open-source" about
+repositories that carry no LICENSE file, and a missing licence is not a permissive
+licence — it reserves all rights and blocks redistribution. For every candidate with a
+named repo, batch the lookup:
+
+```bash
+for r in owner/repo owner/repo2; do
+  printf '%-50s ' "$r"
+  gh api repos/$r --jq '[.license.spdx_id // "none", .pushed_at[0:10]] | join("  ")'
+done
+```
+
+`none` and `NOASSERTION` both fail row 6. On 2026-11-30 this settled four of seven
+candidates in a single call and changed the verdict on each: three repos the papers
+called open-source had no LICENSE file at all. A model with a public repo but no
+licence is still worth surfacing as context in chapter 3 — name the licence as the
+blocker — and may qualify as 🤖❓ when the paper also releases usable data.
 
 Decision:
 
-- **Before running the checklist:** ask the seven conditional-route trigger
-  questions (C1–C7) from `references/hub-incorporation-criteria.md` for any
+- **Before running the checklist:** ask the nine conditional-route trigger
+  questions (C1–C9) from `references/hub-incorporation-criteria.md` for any
   item that looks gated out by criteria 1–3. If a trigger fires, assign 🤖❓
   and write the conditional body sentence (template in that reference file)
   rather than the standard one below — then skip the checklist for that item.
@@ -417,7 +447,7 @@ Decision:
 - Items passing **1–4 + 6** but failing 5 or 7 still get 🤖 (still a candidate),
   and the body sentence must say so concretely
   (e.g. "weights not yet released" or "requires a 4×A100 inference budget").
-- Items failing any of 1–3 or 6 and not matching any C1–C7 trigger do **not**
+- Items failing any of 1–3 or 6 and not matching any C1–C9 trigger do **not**
   get 🤖 or 🤖❓. They may still appear as context in chapter 3 (methods) with
   the failing dimension named.
 - A paper carries **either** 🤖 or 🤖❓, never both. Within a chapter, 🤖
@@ -443,6 +473,15 @@ Worked example:
 > released with weights and inference code on GitHub under Apache-2.0.
 > Plausible Hub addition because it covers *M. tuberculosis* H37Rv whole-cell,
 > a Hub gap.
+
+Generator-input examples (from published digests, 2026):
+
+- **ChemBang** (SMILES → SMILES via matched molecular pairs) — one seed
+  SMILES → 🤖.
+- **M-GoRT** (property objectives such as DRD2, JNK3 → SMILES) — property
+  conditions → 🤖; the body sentence names how the seed sets the conditions.
+- **PyMolGen** (learns rules from a user-supplied database) — needs a set of
+  molecules → no 🤖; context in chapter 3.
 
 **Dataset-incorporability checklist (🗃️)**:
 
@@ -470,8 +509,10 @@ interesting to drop but fail the small-molecule input gate or the license gate.
 Surface them in **chapter 3** (AI/ML methods) without 🤖, with the gating
 dimension named:
 
-- Protein-conditioned / pocket-conditioned generators (DiffDock-Pocket,
-  Pocket2Mol, TargetDiff, RFdiffusion-AA, ShEPhERD-pocket).
+- Docking, cofolding and protein-design models (DiffDock-Pocket,
+  RFdiffusion-AA). Small-molecule generators conditioned on a protein or
+  pocket (Pocket2Mol, TargetDiff, ShEPhERD) are not gated out: they are 🤖❓
+  via C8.
 - Protein-sequence-only / structure-only models (Boltz-2, Chai-1, ESM-style).
 - Multi-omics or transcriptomics-input models.
 - Image-input phenotypic models.
@@ -721,8 +762,9 @@ to a headless `claude -p` on the user's Mac.
 
 Two rules for the unattended prompt:
 
-- **Gate C uses `--days 6`.** The guard counts a digest dated exactly N days ago (`d >= cutoff`),
-  so with `--days 7` last Tuesday's digest would block this Tuesday's run.
+- **Gate C uses `--days 6`**, as Step 0 now does for every run — the guard counts a digest dated
+  exactly N days ago (`d >= cutoff`), so with `--days 7` last Tuesday's digest would block this
+  Tuesday's run.
 - **Stop at any gate that would ask a question** (stale references, a digest already exists,
   a missing MCP) and log the reason. Never pass `--force` unattended.
 

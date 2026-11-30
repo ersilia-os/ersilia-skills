@@ -6,8 +6,9 @@ description: >
   where they apply, reproduced and optimized) and the user wants to submit it. It checks
   the repository, stages only the intended files, commits on the fork's main branch, asks
   for explicit approval, pushes to the fork, opens the PR from the fork's main into the
-  organisation's main with a body that says what was and was not run, reports the PR check
-  and, once the user has authorised it and every check is green, merges it. Trigger on
+  organisation's main with the `semver:major` version label and a body that says what was
+  and was not run, reports the PR checks and, once the user has authorised it and every
+  check is green, merges it. Trigger on
   phrases like "open the PR", "submit the model", "commit and push the incorporation",
   "push eosXXXX", or "/model-incorporation-pr".
 argument-hint: <model_id> <model_path>
@@ -30,15 +31,33 @@ If an argument is missing and cannot be found, ask before going on.
 
 ## Why the PR comes from the fork's `main`
 
-The check on an incorporation PR (`test-model-pr.yml` in `ersilia-model-workflows`) checks
-out the base repository, deletes that checkout, then clones **`<PR author>/<repo>` on its
-default branch** and tests that. It tests the fork's `main`, whatever the PR's head is. A PR
-from any other branch gets a check that runs against code it does not contain.
+Until 24 November 2026 the PR test (`test-model-pr.yml` in `ersilia-model-workflows`) cloned
+the fork's default branch, whatever the PR's head was, so a PR from any other branch was
+tested against code it did not contain (eos5j3l#1 and eos55vx#1 were closed and redone from
+`main`). Since ersilia-model-workflows#21 the test checks out the PR's head commit, so a
+branch would now work too. This skill still uses the fork's `main`: it is the shape every
+merged incorporation has, and the preflight and merge steps below rely on it.
 
-The merged incorporations show the working shape: eos5j3l#2, eos55vx#2, eos92m1#1 and
-eos9q2i#1 all came from `<fork>:main`. The feature-branch attempts eos5j3l#1 and eos55vx#1
-were closed and redone from `main`. So: commit on the fork's `main`, push to the fork, open
-the PR with head `<login>:main`.
+## The version label
+
+Every PR to a model's `main` needs exactly one version label: `semver:patch`,
+`semver:minor`, `semver:major` or `no-release` (ersilia-model-workflows#22). The check
+`Check version label / check-version-label / verdict` fails when the label is missing or
+lower than the bump it detects from the diff. After the merge, the workflows release the
+model from that label, so no one creates the release by hand.
+
+The check is not a required status check yet: the model repos' rulesets only block
+deletion and force-pushes, so GitHub would let a PR merge with no label or a failed
+`verdict`, and nothing would be released. This skill therefore never merges until
+`verdict` is `SUCCESS` (Step 5).
+
+For an incorporation the label is always **`semver:major`**. The template's
+`run_columns.csv` has no columns and its `run_output.csv` is empty, so any real model adds
+output columns, which the check classifies as MAJOR; a lower label fails. The version is
+still `v1.0.0`: a repository with no tags gets its first release whatever the label.
+
+Adding a label needs triage permission on `ersilia-os/<id>`. Ersilia team members have it;
+an external contributor does not, and a maintainer adds the label for them.
 
 ## Rules
 
@@ -57,7 +76,9 @@ the PR with head `<login>:main`.
    limited.
 6. Merge only through Step 5: every check green, head unchanged since it went green, no
    `--admin`, and never `--delete-branch` (the PR's head is the fork's `main`).
-7. Say in the PR what was not run. A skipped reproduction or optimization is stated, with the
+7. The PR carries exactly one version label, `semver:major`. Never `no-release`, and never
+   a second label: the check fails on either.
+8. Say in the PR what was not run. A skipped reproduction or optimization is stated, with the
    reason, never left for the reviewer to infer.
 
 ## Step 0: Preflight
@@ -94,12 +115,18 @@ conda run -n ersilia python <skill-dir>/scripts/check_metadata.py "$PWD"
 ```
 
 ```bash
-# 4. checkpoints and training data: in git unless a file is over 100 MB
-find model/checkpoints model/framework/fit -type f -size +100000000c
-cat access.json 2>/dev/null       # names only the folders on eosvc; absent when both are in git
+# 4. storage: checkpoints in git unless a file is 100 MiB or more; a populated fit/ always on eosvc
+find model/checkpoints -type f -size +104857599c
+find model/framework/fit -type f ! -name .gitkeep ! -path model/framework/fit/README.md
+cat access.json 2>/dev/null       # names only the folders on eosvc; absent when nothing is on eosvc
+git ls-files ':(attr:filter=lfs)'   # must print nothing: no Git LFS
+grep -n -E 'from_pretrained|hf_hub_download|snapshot_download|gdown|wget|curl|urlretrieve|urlopen|requests\.get|torch\.hub|load_state_dict_from_url|pooch|get_file' model/framework/code -r   # each hit: is it a run-time weight download?
 # for each folder on eosvc (skip if none), S3 must match local:
-conda run -n eosvc eosvc view --path model/checkpoints
+conda run -n eosvc eosvc view --path model/checkpoints    # and/or --path model/framework/fit
 # the last line must read "0 modified · 0 local-only · 0 remote-only"
+# if access.json exists, a folder kept in git must have NOTHING on S3 (CI's
+# `eosvc download --path .` would overwrite it): `eosvc view` on that folder must list no
+# remote files
 
 # 5. strays. Any eosvc command recreates .eosvc/, so delete it after step 4, not before
 rm -rf .eosvc
@@ -107,14 +134,17 @@ git status --porcelain
 git ls-files -o -m --exclude-standard | xargs -r -d '\n' du -k 2>/dev/null | sort -rn | head -3
 ```
 
-A folder with a file listed by `find` must be gitignored and on eosvc as a whole; a folder
-without one must be in git and must not be on S3, because CI downloads the S3 copy over the git
-one. If either is not the case, stop and say which.
+`model/checkpoints/` with a file listed by the first `find` must be gitignored and on eosvc as a
+whole; without one it must be in git and must not be on S3, because CI downloads the S3 copy
+over the git one. `model/framework/fit/` with anything listed by the second `find` must be on
+eosvc. No file may be tracked by Git LFS, and the model must not download weights at run time
+(`from_pretrained` on a local `model/checkpoints/` path is fine). If any of this is not the case,
+stop and say which. Rule: [Checkpoints and storage](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template#checkpoints-and-storage).
 
-The status must list only intended files. Stage `model/checkpoints/` and `model/framework/fit/`
-when they are in git. Never stage `.eosvc/`, `*-test.json`, `__pycache__/`, `.env`, `.config`,
-a gitignored folder, a file over 100 MB, or a file in the megabytes outside those two
-folders. `mock.txt` and `.gitattributes` must show as deleted.
+The status must list only intended files. Stage `model/checkpoints/` when it is in git, and
+`model/framework/fit/` only when it holds just the template skeleton. Never stage `.eosvc/`, `*-test.json`, `__pycache__/`, `.env`, `.config`,
+a gitignored folder, a file of 100 MiB or more, or a file in the megabytes outside those two
+folders. A `mock.txt` or `.gitattributes` left by an older template must show as deleted.
 
 ```bash
 # 6. earlier unpushed commits carry no skip token
@@ -129,8 +159,14 @@ why). If the files changed after the last test, say so and offer to re-test firs
 ## Step 1: Commit
 
 Build the file list from `git status --porcelain`, drop the strays, and add the paths by
-name. Never `git add -A` or `git add .`. Deleted template files are staged the same way
-(`git add -- mock.txt .gitattributes`).
+name. Never `git add -A` or `git add .`. A `mock.txt` or `.gitattributes` from an older
+template is staged as a deletion only if git tracks it, so a missing file never breaks the
+`git add`:
+```bash
+for f in mock.txt .gitattributes; do
+  if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then git add -- "$f"; fi
+done
+```
 
 ```bash
 git add -- <path> <path> ...
@@ -151,7 +187,7 @@ Write the message to a file and commit with `-F`:
 Incorporate <Title> (<id>)
 
 <One sentence on what the model returns.>
-Checkpoints: <in git / on S3 via eosvc, a file is over 100 MB>. Shallow test: <result>.
+Checkpoints: <in git / on S3 via eosvc, a file is 100 MiB or more>; fit/: <template skeleton / on S3 via eosvc>. Shallow test: <result>.
 Reproduction: <ran / not run, and why>. Optimization: <ran / not run, and why>.
 
 Refs ersilia-os/ersilia#<n>
@@ -162,7 +198,7 @@ Re-run the skip-token grep from preflight step 6 on `HEAD` before going on.
 ## Step 2: Ask, then push
 
 Show the user the commit(s) and the plan: push `origin main` (their fork `<login>/<id>`),
-then open a PR into `ersilia-os/<id>:main`.
+then open a PR into `ersilia-os/<id>:main` with the `semver:major` label.
 
 If `/model-optimization` is installed (`test -d ~/.claude/skills/model-optimization`), has not
 run on this model and the user has not ruled it out, ask with AskUserQuestion:
@@ -198,7 +234,7 @@ Refs ersilia-os/ersilia#<n>
 
 ### Checks run
 - `ersilia test --shallow`: <result>
-- Checkpoints and training data: <in git / on S3 via eosvc (a file is over 100 MB), S3 and local match>
+- Checkpoints and training data: <checkpoints in git / on S3 via eosvc (a file is 100 MiB or more); fit/ skeleton only / on S3 via eosvc; S3 and local match>
 - Reproduction: <ran, with the headline numbers / not run, and why>
 - Optimization: <ran, with the size change / not run, and why>
 
@@ -209,13 +245,30 @@ flag. Omit the heading if there is nothing.>
 
 ```bash
 gh pr create --repo ersilia-os/$ID --base main --head "$LOGIN:main" \
-  --title "Add <Title> (<slug>)" --body-file <body-file>
+  --title "Add <Title> (<slug>)" --body-file <body-file> --label semver:major
 ```
+
+If `gh pr create` fails because the label cannot be added (no triage permission on
+`ersilia-os/<id>`), open the PR without `--label`, and tell the user that an Ersilia
+maintainer must add `semver:major` before the label check can pass. Do not comment on the PR
+or the request issue to ask for it unless the user says so.
+
+On an update (Step 0 found an open PR from `<login>:main`), check its labels with
+`gh pr view <n> --repo ersilia-os/$ID --json labels` and, if `semver:major` is missing, add it
+after asking: `gh pr edit <n> --repo ersilia-os/$ID --add-label semver:major`. Remove any
+other version label in the same way (`--remove-label`).
 
 ## Step 4: Watch the check and hand over
 
 - Run `gh pr checks <n> --repo ersilia-os/$ID --watch --interval 60` in the background and
-  report when it finishes. If the run is waiting for approval, tell the user; do not approve it.
+  report when it finishes. Two workflows run: "Test model on PR" (the shallow test) and
+  "Check version label". Opening a PR with a label sends two events a second apart, so the
+  first "Check version label" run is usually cancelled by the second; that is expected. If a
+  run is waiting for approval, tell the user; do not approve it.
+- If `verdict` fails, read its summary (`gh run view <run-id> --repo ersilia-os/$ID --log-failed`):
+  it says which label it found and the minimum it detected. A missing label is fixed by
+  adding `semver:major` (Step 3); nothing needs re-running, because a label change starts the
+  check again.
 - Look at the fork too: `gh run list --repo $LOGIN/$ID --limit 5`. Actions are enabled on
   forks and `upload-model.yml` fires on every push to `main`, guarded only against the
   template repository, so the push may have started workflows there. Report what ran. Do not
@@ -233,9 +286,22 @@ ahead. Otherwise ask first, in one line, and merge only on a yes.
 gh pr view <n> --repo ersilia-os/$ID --json state,mergeable,mergeStateStatus,headRefOid,statusCheckRollup
 ```
 
-Green means `state` is `OPEN`, `mergeable` is `MERGEABLE`, `mergeStateStatus` is `CLEAN`, every
-entry of `statusCheckRollup` concluded `SUCCESS` (none pending, skipped or failed) and
-`headRefOid` is the commit you pushed. Then:
+The rollup keeps every run, including the cancelled duplicates of "Check version label", so
+judge each check by its latest run:
+
+```bash
+gh pr view <n> --repo ersilia-os/$ID --json statusCheckRollup --jq '
+  [.statusCheckRollup[] | select(.__typename == "CheckRun")]
+  | group_by(.workflowName + " / " + .name)
+  | map(max_by(.startedAt) | "\(.workflowName) / \(.name): \(.status) \(.conclusion)") | .[]'
+```
+
+Green means `state` is `OPEN`, `mergeable` is `MERGEABLE`, `mergeStateStatus` is `CLEAN`,
+`headRefOid` is the commit you pushed, and the latest run of every check is `COMPLETED`
+with `SUCCESS`, with one exception: `check-version-label / run-examples` may be `SKIPPED`
+(it runs only when the detector needs to compare outputs, never for an incorporation).
+`Test model on PR / test-model-pr / model-test` and
+`Check version label / check-version-label / verdict` must both be `SUCCESS`. Then:
 
 ```bash
 gh pr merge <n> --repo ersilia-os/$ID --merge --match-head-commit <headRefOid>
@@ -250,15 +316,18 @@ check are for the user to resolve. Do not use `--admin`, and do not wait in a lo
 that is not coming.
 
 The merge makes `upload-model.yml` run on the organisation repository's `main`: source test,
-S3 upload and image build. Do not wait for it and do not dispatch anything. Report the merge
-and point to `/model-incorporation-release`, which follows the build.
+S3 upload and image build. "Test model image" follows, and its `release` job creates
+`v1.0.0` from the label once the image tests pass; nobody creates the release by hand. Do not
+wait for it and do not dispatch anything. Report the merge and point to
+`/model-incorporation-release`, which checks the build and the release.
 
 Report the PR URL, the state of the checks, what was not run, and whether it was merged.
 Then stop.
 
 ## Never
 
-Force-push, push or merge without approval, merge with a pending, failed or skipped check,
+Force-push, push or merge without approval, merge with a pending or failed check (or a
+skipped one other than `run-examples`), open the PR with a label other than `semver:major`,
 use `--admin` or `--delete-branch`, close or edit the request issue, edit `README.md`,
 change repository settings or secrets, add a CI-skip token, or use `Fixes`.
 
