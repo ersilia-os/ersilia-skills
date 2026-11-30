@@ -88,8 +88,9 @@ def main():
     if filt.get("drop_pains") or filt.get("drop_brenk"):
         from drug_criteria import structural_alerts
         cats = tuple(c for c, on in (("PAINS", filt.get("drop_pains")), ("BRENK", filt.get("drop_brenk"))) if on)
+        # structural_alerts() returns {catalog: first-match description}, empty when clean.
         has_alert = pd.Series(
-            [bool(structural_alerts(s, catalogs=cats).get("alerts")) if m is not None else False
+            [bool(structural_alerts(s, catalogs=cats)) if m is not None else False
              for s, m in zip(df[smi_col], mols)], index=df.index)
         k = ~has_alert; drops["%s alert" % "/".join(cats)] = int((keep & ~k).sum()); keep &= k
 
