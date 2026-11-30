@@ -252,7 +252,8 @@ def main():
         return [float(s.min()), float(s.max())]
     slider_min = [c for c in meta.get("slider_min", []) if c in df.columns]
     slider_max = [c for c in meta.get("slider_max", []) if c in df.columns]
-    ranges = {c: rng(c) for c in set(slider_min) | set(slider_max)}
+    # dict.fromkeys keeps declaration order; a set would order by the hash seed.
+    ranges = {c: rng(c) for c in dict.fromkeys(slider_min + slider_max)}
     cats = sorted(df[cat_col].dropna().astype(str).unique().tolist()) if (cat_col and cat_col in df.columns) else []
 
     leg = meta.get("legend", {})
