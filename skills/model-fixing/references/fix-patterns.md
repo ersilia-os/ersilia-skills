@@ -70,7 +70,7 @@ A header `name,type,direction,description`, then one row per output column.
 - `name`: lowercase letters, digits and underscores only (`pic50_mpro`, `feat_00`)
 - `type`: `float`, `integer`, or `string`
 - `direction`: `high` or `low`, depending on whether a larger value means more of what the column measures (not whether that is desirable: a hERG blockade probability is `high` even though less blockade is wanted). Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`, because a larger value means more spread. Leave it empty only when no quantity rises with the value: generated molecules, abstract embedding dimensions, or projection coordinates such as PCA or t-SNE
-- `description`: one short sentence, without commas
+- `description`: one short sentence, without commas, at least 10 characters long
 
 **The names must exactly match the column headers `main.py` writes to the output CSV.** When they diverge, prefer editing `run_columns.csv` to match the code's actual output — unless the diagnosis says the code's column names are themselves wrong, in which case fix `main.py`.
 
@@ -106,7 +106,7 @@ The consistency check requires: same input → same output across runs, CLI run 
   # torch: torch.manual_seed(42); model.eval()
   ```
 - **Column mismatch**: reconcile `main.py` headers and `run_columns.csv` keys (see §3).
-- **NaN / empty rows**: if specific example SMILES yield NaN or empty output, handle them gracefully in `main.py` so all 3 example molecules produce valid rows. A molecule the model genuinely cannot process (an unreadable SMILES, for example) gets an empty value (`None` or NaN) and keeps its row; never invent a value such as 0 or a sentinel.
+- **NaN / empty rows**: empty cells are not a failure in themselves. The checks fail when a `Fixed` model has an empty **first** output column in a row (for an Online model, only when it is empty for every row; see ersilia-os/ersilia#1989), when a whole row is empty, or when a missing value was written as the text `nan` instead of an empty cell (`ersilia-pack-utils` 0.1.5 writes NaN to a `.csv` as `nan`). Fix `main.py` so that the first output column is filled for the 3 example molecules. A molecule the model genuinely cannot process (an unreadable SMILES, for example) gets `None` in its row, never NaN, 0 or a sentinel: `None` becomes an empty cell in a `.csv`, and the row stays, so the outputs stay aligned with the inputs.
 
 ---
 

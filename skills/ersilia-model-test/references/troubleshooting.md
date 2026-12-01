@@ -99,7 +99,7 @@ Check named `file_structure` or similar fails.
   - `name`: lowercase letters, digits and underscores only (e.g. `pic50_mpro`, `feat_00`)
   - `type`: `float`, `integer`, or `string`
   - `direction`: `high` or `low`, depending on whether a larger value means more of what the column measures (not whether that is desirable: a hERG blockade probability is `high` even though less blockade is wanted). Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`, because a larger value means more spread. Leave it empty only when no quantity rises with the value: generated molecules, abstract embedding dimensions, or projection coordinates such as PCA or t-SNE
-  - `description`: one short sentence, without commas
+  - `description`: one short sentence, without commas, at least 10 characters long
 
 - **`run_columns.csv` column names don't match `main.py` output**: The names in `run_columns.csv` must exactly match the headers written to the output CSV by `main.py`. Sync them.
 
@@ -141,9 +141,15 @@ If the model is marked `Output Consistency: Fixed` in `metadata.yml` but produce
 
 If `main.py` writes columns `['feat_0', 'feat_1']` but `run_columns.csv` says `['feature_0', 'feature_1']`, the consistency check fails. Make the names match — edit `run_columns.csv` to match what the code actually outputs (not the other way around, unless the code is wrong).
 
-**c) NaN or empty output**
+**c) Empty or NaN output**
 
-If the model returns NaN or empty rows for any of the 3 example SMILES, the consistency check will fail. Diagnose why those specific molecules fail — they might be edge cases the model can't process. Fix `main.py` so that the example molecules are processed. A molecule the model genuinely cannot process (an unreadable SMILES, for example) gets an empty value (`None` or NaN) and keeps its row, so the outputs stay aligned with the inputs. Never invent a value such as 0 or a sentinel.
+Empty cells are not a failure in themselves: many working models have them in their examples. The checks fail when:
+
+- the model is `Fixed` and the **first** output column is empty for a row (for an Online model, only when it is empty for every row). The error then reads "sequence item 0: expected str instance, tuple found". See ersilia-os/ersilia#1989 for the open question about this case.
+- a whole row is empty. For a `Fixed` model this is the case above; for a `Variable` model the check fails only when every row is empty.
+- a missing value was written as the text `nan` instead of an empty cell. With `ersilia-pack-utils` 0.1.5, `write_out` writes NaN to a `.csv` as `nan`, while Ersilia's own output leaves the cell empty, so Simple Model Run and the bash-versus-Ersilia String Similarity check fail.
+
+Fix `main.py` so that the first output column is filled for the example molecules. A molecule the model genuinely cannot process (an unreadable SMILES, for example) gets `None` in its row, never NaN, 0 or a sentinel: `None` becomes an empty cell in a `.csv`, and the row stays, so the outputs stay aligned with the inputs.
 
 ---
 
