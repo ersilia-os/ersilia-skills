@@ -393,7 +393,8 @@ Proceed according to the user's choice.
 **If reference implementation is available or user provided reference embeddings:**
 
 1. Write the 20 test molecules from `references/test_molecules.csv` to
-   `/tmp/<model_id>_eq_input.csv`.
+   `/tmp/<model_id>_eq_input.csv` (single `smiles` column; the file also has a `name` column,
+   and the model reads the first column as SMILES, so drop `name`).
 2. Run through the original code → `/tmp/<model_id>_reference_embeddings.csv`
    (one row per molecule, one column per embedding dimension, plus a `smiles` column).
    Ask the user for the exact run command if not obvious from the repo's README.
@@ -594,7 +595,7 @@ Do not fall back to a generic dataset — only use the actual training data or s
    - *Unconditional*: check the template's README for the expected input format; write a minimal
      dummy input CSV.
    - *Conditional (seed SMILES)*: ask the user for seed SMILES, or offer to use molecules from
-     `references/test_molecules.csv` as seeds.
+     `references/test_molecules.csv` as seeds (write only the `smiles` column, as in the other branches).
    - *Conditional (property target)*: ask the user what conditioning values to use.
 
 2. Run the model:
@@ -676,7 +677,8 @@ TPSA       | 72 ± 28         | 70 ± 26         | 0.49
 
 ## Reference Files
 
-- `references/test_molecules.csv` — 20 diverse drug-like molecules for equivalence checks
+- `references/test_molecules.csv` — 20 diverse drug-like molecules for equivalence checks, with
+  columns `name,smiles`; write only `smiles` to the model's input file
 - `scripts/compute_metrics.py` — annotation metric computation
 - `scripts/compute_embeddings_similarity.py` — cosine similarity for representation models
 - `scripts/compute_generative_metrics.py` — generative metrics and property distributions
