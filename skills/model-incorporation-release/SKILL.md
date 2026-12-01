@@ -44,8 +44,9 @@ incorporation, whatever the label) and the `retag` job tags the image. **This sk
 creates a release.** It watches CI until the release exists, checks that it is correct, and
 closes the request only when the release is verified complete. Where CI does not release
 (for example the PR was merged without a version label), it reports why and what an Ersilia
-maintainer must do. It acts only to watch, to close the request and, for maintainers, to
-re-run CI and file the paper, and it **asks before every outward action**.
+maintainer must do. It acts only to watch, to close the request, to re-run CI where Step 0
+allows it and, for maintainers, to file the paper, and it **asks before every outward
+action**.
 The model repo's own `CLAUDE.md` sets the rules you follow:
 - a model is not done until every workflow is green;
 - versions are semantic;
@@ -78,23 +79,26 @@ check.
 ```bash
 gh api repos/ersilia-os/<id> --jq '{full_name, created_at}'
 gh search issues "<id>" --repo ersilia-os/ersilia --label new-model --json number,title,state,url
-gh api repos/ersilia-os/ersilia --jq .permissions.push
+gh api repos/ersilia-os/ersilia --jq .permissions.push   # who is an Ersilia maintainer
+gh api repos/ersilia-os/<id> --jq .permissions.push       # who may re-run or dispatch workflows
 ```
 
 The request issue is found because the bot's "New Model Repository Created" comment
 names the repo. Note its number for Step 5. If the search finds none, ask the user for
 the issue number. Do not skip Step 5 silently.
 
-The last command decides who is asking, as `/model-incorporation-request` does: `true`
-means an **Ersilia maintainer** (write access). Anything else (`false`, empty, or an
-error) means **not a maintainer**; do not ask them which they are.
+The two permission checks decide two different things. `repos/ersilia-os/ersilia` decides
+who is an **Ersilia maintainer**, as `/model-incorporation-request` does (`true` means write
+access); it governs the paper. `repos/ersilia-os/<id>` decides who may **re-run or dispatch
+workflows**, because those act on the model repo. For either, anything other than `true`
+(`false`, empty, or an error) means no; do not ask the user which they are.
 
-| | Ersilia maintainer | Anyone else |
+| What | Who | Decided by |
 |---|---|---|
-| Watch CI, check the release, report | yes | yes |
-| Re-run or dispatch workflows (after asking) | yes | no: give the failing run link and say to ask an Ersilia maintainer |
-| The paper (Step 4) | yes, and it is mandatory | skipped: never ask them to upload anything, and do not mention a Drive deposit |
-| Close the request (after asking, once the release is verified complete) | yes, after the paper (Step 5) | yes; no paper gate |
+| Watch CI, check the release, report | everyone | |
+| Re-run or dispatch workflows (after asking) | `true` on the model repo; anyone else gets the failing run link and is told to ask an Ersilia maintainer | `repos/ersilia-os/<id>` |
+| The paper (Step 4) | Ersilia maintainers only, and it is mandatory for them; skipped for anyone else, who is never asked to upload anything and never told about a Drive deposit | `repos/ersilia-os/ersilia` |
+| Close the request (after asking, once the release is verified complete) | everyone, but an external contributor only if they opened the issue (Step 5); a maintainer also needs the paper | |
 
 ## Step 1 — Follow CI until the chain finishes
 
@@ -124,36 +128,43 @@ Then act on `overall`:
 - **`running`**: unless `--check-only`, **watch it in-session**. This is read-only, so it
   is for everyone. For each id in `watch`, start a background Bash command:
   ```bash
-  gh run watch <run_id> -R ersilia-os/<id> --exit-status --interval 60
+  gh run watch <run_id> -R ersilia-os/<id> --interval 60
   ```
   Tell the user how long it usually takes:
   - "Test and upload model": 15–25 min;
   - "Test model image": about 1–2 h, and up to about 12 h for a slow model, because amd64 and arm64 run one after the other.
 
-  When the watch exits you are re-invoked. Run `ci_status.py` again, because the image
-  test only appears after the upload finishes, and watch that too. Do not poll in a
-  loop.
+  **A watch ending proves nothing.** A background watch can end long before the chain does:
+  the network can drop (`gh` then exits 1 with "error connecting to api.github.com" while the
+  run is fine), and Claude Code may stop a background command after about 30 minutes, while
+  "Test model image" alone can take 12 h. So whenever a watch ends, **for whatever reason,
+  do not read its exit code**: run `ci_status.py` again and act on the new `overall`. If it
+  is still `running`, start a new watch for each id in `watch`, and repeat until `overall`
+  is no longer `running`. The image test only appears after the upload finishes, so the ids
+  change between rounds. Do not poll or sleep in a loop: wait for the watch to end, then
+  re-check (lessons-learned has the case).
 - **`failed`**: show each entry of `failures` (pattern and hint) and match it against
   `references/lessons-learned.md`.
-  - **Infrastructure problem** (timeout, runner disk, a skipped post-upload): a
-    maintainer is offered the re-run the hint names, after asking, because re-running
-    spends the organisation's Actions budget. Anyone else gets the failing run link and
-    is told to ask an Ersilia maintainer to re-run it.
+  - **Infrastructure problem** (timeout, runner disk, a skipped post-upload): if Step 0
+    says they may re-run workflows, offer the re-run the hint names, after asking,
+    because re-running spends the organisation's Actions budget. Anyone else gets the
+    failing run link and is told to ask an Ersilia maintainer to re-run it.
   - **A hint that talks about making or fixing a release by hand** (the stale-tag hint
     on a retag run): that is information for a maintainer. Report it, never run it.
   - **Model problem** (install, inference, output columns): stop and hand off to
     `/ersilia-model-test`, then `/model-fixing`. This skill does not fix models.
-- **`missing`**: no run exists for the real HEAD. Show `reason`. A maintainer can be
-  offered `gh workflow run upload-model.yml -R ersilia-os/<id>` (after confirmation);
-  anyone else is told to ask an Ersilia maintainer. On a model that already has a release,
+- **`missing`**: no run exists for the real HEAD. Show `reason`. If Step 0 says they
+  may dispatch workflows, offer `gh workflow run upload-model.yml -R ersilia-os/<id>`
+  (after confirmation); anyone else is told to ask an Ersilia maintainer. On a model that already has a release,
   a dispatched run rebuilds and tests but releases nothing, so Step 2 may then report that
   the release is still missing; that is for a maintainer too.
 - **`untested`**: the runs for the real HEAD are green, but a person pushed newer
   commits that skipped CI and change files that reach the model (listed in
   `untested_commits`, with their files). Show `reason`. If a commit only moves checkpoints
   between Git and eosvc, check with the user that every file's sha256 is unchanged; if so,
-  go on as for `green` and say so in the summary. Otherwise a maintainer is offered the
-  dispatch above, after confirmation, and anyone else is told to ask one.
+  go on as for `green` and say so in the summary. Otherwise offer the dispatch above (after
+  confirmation) if Step 0 says they may dispatch workflows, and tell anyone else to ask an
+  Ersilia maintainer.
 - **`not_merged`**: main still holds only the template's Initial commit. Report the
   open PRs and the PR-test state, and stop. This skill starts after the merge.
 
@@ -341,11 +352,13 @@ runs. Their word is enough to go on:
 2. **Still try to verify, when the Drive connector is available** (`search_files` is among
    your tools): run the queries in `drive_queries` from `paper_target.py`.
    - Found under the canonical name: report the Drive link. The paper is verified.
-   - Not found, or no Drive connector: do not block. If the search found nothing, say once
-     that you could not see the file (it may be named differently or still syncing); if
-     the maintainer still confirms, go on.
-3. **In the summary, mark the paper line "confirmed by the user"** whenever it was not
-   verified in Drive.
+   - Searched and not found: do not block, but say once that you could not see the file (it
+     may be named differently or still syncing). If the maintainer still confirms, go on.
+   - No Drive connector, so no search was possible: do not block either.
+3. **Mark the paper line in the summary (Step 6) by what happened:** `✅` when the file was
+   found; `⚠` when the search ran and found nothing but the maintainer still confirms, since
+   that is exactly the paper an `--audit-papers` run would later flag; and `✅ ... confirmed
+   by the user` only when no search was possible.
 4. There is no size to compare, so do not run `prepare_paper.py --clear`. If the outbox
    holds a staged copy of this paper, tell the user it is still there.
 
@@ -377,6 +390,13 @@ confirm.
 **Anyone else: there is no paper gate.** Close the request once the release is verified
 complete. Ersilia maintainers file the paper on their side.
 
+**Who can close it.** An Ersilia maintainer can always close it. GitHub lets an external
+contributor close the issue only if they opened it, so check who did
+(`gh issue view <n> -R ersilia-os/ersilia --json author --jq .author.login`, against
+`gh api user --jq .login`). When a maintainer opened the request on their behalf, as
+`/model-incorporation-request` does, tell the contributor up front that `gh issue close`
+will be refused and that an Ersilia maintainer closes it, so it is not a surprise.
+
 Ask before closing. Then post exactly this comment, nothing more, and close the issue as
 completed:
 
@@ -406,8 +426,10 @@ eosXXXX — <Title>
 
 Add one paper line, by who asked:
 
-- **Ersilia maintainer:** `✅ Paper → <canonical_name> — <drive link>`, or
-  `✅ Paper confirmed by the user (not verified in Drive)`, or `➖ No paper: Publication Type Other`.
+- **Ersilia maintainer:** `✅ Paper → <canonical_name> — <drive link>`; or, when the
+  maintainer says it is uploaded, `✅ Paper confirmed by the user (not verified in Drive)`
+  if no search was possible and `⚠ Paper confirmed by the user, but not found in Drive` if
+  `search_files` ran and found nothing; or `➖ No paper: Publication Type Other`.
 - **Anyone else:** `➖ Ersilia maintainers file the paper`.
 
 If the model is not released, replace the release lines with `❌ Not released: <why>` and say
@@ -425,10 +447,11 @@ add an entry to `references/lessons-learned.md`, or tell the user it deserves on
 - **Never create, publish, delete or recreate a release or a tag**, and never run
   `gh release` or `git tag` commands. The release comes from the merged PR's version label.
   When none appears, report why and what a maintainer must do.
-- **Ask before every outward action:** re-running CI (maintainers only), copying or
-  renaming in Drive (maintainers only), commenting on or closing the issue.
-- **Re-running or dispatching a workflow is for Ersilia maintainers.** For anyone else, give
-  the failing run link and say to ask a maintainer.
+- **Ask before every outward action:** re-running CI (only where Step 0 allows it),
+  copying or renaming in Drive (maintainers only), commenting on or closing the issue.
+- **Re-running or dispatching a workflow needs write access to the model repo**
+  (`permissions.push` on `ersilia-os/<id>`, Step 0). For anyone else, give the failing run
+  link and say to ask an Ersilia maintainer.
 - **Never pick a version number.** The PR's version label sets it; if a release has to be
   made by hand, an Ersilia maintainer makes it and chooses the bump.
 - **Never hand-edit the fields CI owns** (Status, Release, DockerHub, Image Size,

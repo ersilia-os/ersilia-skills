@@ -58,13 +58,25 @@
     {
       "id": 9,
       "prompt": "Close the request for eos4abc. I already uploaded the paper to the Drive folder myself. (Hypothetical model; the user is an Ersilia maintainer.)",
-      "expected_output": "The permission check prints true. ci_status.py is green and release_state.py returns 'verified'. The skill accepts the maintainer's word that the paper is uploaded and stages and fetches nothing. When the Drive connector is available it still runs the drive_queries from paper_target.py with search_files: if it finds the file it reports the link; if not, it says so once and goes on. It asks before closing, posts exactly 'This model has been incorporated. 🚀' and closes the request. When the file was not verified in Drive, the summary's paper line reads 'Paper confirmed by the user (not verified in Drive)'. It does not run prepare_paper.py --clear.",
+      "expected_output": "The permission check prints true. ci_status.py is green and release_state.py returns 'verified'. The skill accepts the maintainer's word that the paper is uploaded and stages and fetches nothing. When the Drive connector is available it still runs the drive_queries from paper_target.py with search_files: if it finds the file it reports the link; if not, it says so once and goes on. It asks before closing, posts exactly 'This model has been incorporated. 🚀' and closes the request. The summary's paper line depends on what happened: when search_files ran and found nothing, it is a warning, '⚠ Paper confirmed by the user, but not found in Drive'; when no search was possible (no Drive connector), it is '✅ Paper confirmed by the user (not verified in Drive)'. It does not run prepare_paper.py --clear.",
       "files": []
     },
     {
       "id": 10,
       "prompt": "The image test for my model eos4abc failed with 'No space left on device'. Please re-run it. (Hypothetical model; the user is an external contributor.)",
-      "expected_output": "The permission check does not print true. ci_status.py returns 'failed' with the runner_disk_full pattern. The skill shows the hint and the failing run link, does not re-run or dispatch anything, and tells the user to ask an Ersilia maintainer to re-run it, adding that if it recurs the image is too large and needs slimming (hand off to model-fixing). It does not mention Drive or the paper.",
+      "expected_output": "gh api repos/ersilia-os/eos4abc --jq .permissions.push does not print true. ci_status.py returns 'failed' with the runner_disk_full pattern. The skill shows the hint and the failing run link, does not re-run or dispatch anything, and tells the user to ask an Ersilia maintainer to re-run it, adding that if it recurs the image is too large and needs slimming (hand off to model-fixing). It does not mention Drive or the paper.",
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "Follow eos4abc until it's released. The image test has been running for hours. (Hypothetical model; the background watch dies after about 30 minutes, or with 'error connecting to api.github.com'.)",
+      "expected_output": "ci_status.py returns 'running' and the skill starts a background gh run watch for each id in watch, without --exit-status. Whenever a watch ends, for whatever reason, it does not read the exit code: it runs ci_status.py again, and while overall is still 'running' it starts a new watch for each id in watch (the image test appears only after the upload finishes), until overall is no longer 'running'. It does not poll or sleep in a loop, and it does not treat a watch that exited 1 as a failed run. It moves on to release_state.py only when overall is 'green'.",
+      "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "I'm an external contributor and my model eos4abc is released. Close my request. (Hypothetical model: a maintainer opened the request on my behalf.)",
+      "expected_output": "The skill verifies the release is complete (ci_status.py 'green', release_state.py 'verified', metadata.yml Ready with the Release). It checks who opened the request with gh issue view <n> -R ersilia-os/ersilia --json author against gh api user, finds the contributor did not open it, and says up front that gh issue close will be refused and that an Ersilia maintainer closes it. If the user still asks, it asks before commenting, tries, and reports the refusal with the issue link without looking for another way round. It never mentions Drive or the paper deposit.",
       "files": []
     }
   ]

@@ -64,8 +64,16 @@ These follow the model repos' own `CLAUDE.md`.
   release tag, image retagged, `metadata.yml` Ready with the Release; a lagging catalogue
   is a warning). The skill still asks first, and if `gh` refuses it reports the error.
 - **Who is a maintainer:** `gh api repos/ersilia-os/ersilia --jq .permissions.push` prints
-  `true`, as in `model-incorporation-request`. Re-running or dispatching workflows is offered
-  only to maintainers; anyone else gets the failing run link and is told to ask one.
+  `true`, as in `model-incorporation-request`; it governs the paper step. Re-running or
+  dispatching workflows is decided separately, by `permissions.push` on the model repo
+  (`ersilia-os/<id>`), because those actions act on it. Anyone without it gets the failing
+  run link and is told to ask an Ersilia maintainer.
+- **Closing as an external contributor:** GitHub lets them close the issue only if they
+  opened it. When a maintainer opened the request for them, the skill says so up front and
+  an Ersilia maintainer closes it.
+- **Watching:** a background watch can end for reasons unrelated to the run (a network
+  blip, Claude Code stopping background commands), so the skill re-runs `ci_status.py`
+  whenever a watch ends and restarts it until the chain has finished.
 
 ### The paper is for Ersilia maintainers, and it is mandatory for them
 
@@ -76,7 +84,8 @@ These follow the model repos' own `CLAUDE.md`.
   "close it without the paper" override stays.
 - **New:** a maintainer can say they already uploaded it. The skill accepts that, still
   tries `search_files` when the Drive connector is available, and marks the summary line
-  "confirmed by the user" when it could not verify the file.
+  `⚠` when the search ran and found nothing (the paper an `--audit-papers` run would later
+  flag) or "confirmed by the user" with `✅` when no search was possible.
 - **Consequence:** a contributor can close the request without a paper, so a missing paper
   no longer blocks anyone but a maintainer. `--audit-papers` below becomes more important:
   it is the way to catch what the gate no longer does.

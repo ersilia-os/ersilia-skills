@@ -85,6 +85,20 @@ tag on main HEAD from the merged PR's label (`v1.0.0` when the repo has no tags)
 - **Cause:** GitHub can mark the run complete before its last job ends.
 - **What to do:** treat it as running and watch the post-upload job until it completes. `ci_status.py` now returns `running` here; older versions reported a false `post_upload_skipped`. Do not re-run anything.
 
+## A background watch ends before the chain does (eos9bll, 2026-11-27)
+
+- **Symptom:** a background `gh run watch --exit-status` exited with code 1 and "error
+  connecting to api.github.com" while the run was fine. A watch can also just be gone:
+  Claude Code is reported to stop a background command after about 30 minutes (from the
+  review of ersilia-skills#76; not checked here), and "Test model image" takes 1–12 h.
+- **Cause:** a watch is one long-lived client, so a network blip or the end of the
+  background command stops it, and with `--exit-status` an exit code of 1 means either
+  "the run failed" or "the watch broke".
+- **What to do:** never trust the watch's exit code. Whenever a watch ends, for whatever
+  reason, run `ci_status.py` again and act on `overall`; if it is still `running`, start a
+  new watch for each id in `watch`, and repeat until the chain has finished. The skill no
+  longer passes `--exit-status`.
+
 ## One architecture fails inside a green image run (eos1ltv)
 
 - **Symptom:** "Test model image" concludes `success`, but `test-image-arm64` failed.
