@@ -527,7 +527,6 @@ if __name__ == "__main__":
 | Exception crashes the whole batch | Wrap per-molecule inference in `try/except`, return `None` for that row |
 | Output length != input length | Always `assert len(smiles_list) == len(outputs)` |
 | A missing value passed as NaN (`preds.to_numpy()`, `np.nan`, `float("nan")`) | Pass `None` in a list of rows. A `.csv` gets the text `nan`, Ersilia's own output leaves the cell empty, and `ersilia test` fails on the difference |
-| First output column empty for many molecules (`Fixed` models) | Put a column that is filled for every input first (in `run_columns.csv` and in the output). `ersilia test` flags every row whose first column is empty, with `Validation error: sequence item 0: expected str instance, tuple found` |
 | Blank line in a `.csv` input, to test an empty SMILES | `read_smiles` raises `IndexError`; write `""` instead |
 | `np.int32` with missing rows | `None` cannot be stored as `int32`; use `np.float32` when rows can be empty |
 | GPU not available in Docker | Default to CPU (`map_location="cpu"`) |

@@ -326,14 +326,6 @@ The row count of this file is not free: **`Output Dimension` in `metadata.yml` m
 equal the number of data rows here**, and `/model-incorporation-metadata` relies on it.
 If you change the number of output columns, update the metadata to match.
 
-**Column order: the first column must be filled for every input.** For a model with
-`Output Consistency: Fixed`, `ersilia test` flags every input whose first output column (the
-one after `key` and `input` in Ersilia's output) is empty, so put a column that every molecule
-gets first, never one that is empty for many molecules (a conditional prediction, say). For an
-`Online` model the test fails only if that column is empty for every input. The symptom is a
-failed CSV output check that reads `Validation error: sequence item 0: expected str instance,
-tuple found` (the flagged rows are tuples that the test then fails to join into text).
-
 Examples from real Ersilia models. These are shown **as they exist in the hub**, which is
 why two of them use `dim_` and `smiles_` rather than the preferred `feat_` and `smi_` —
 the preference is recent, the models are not:

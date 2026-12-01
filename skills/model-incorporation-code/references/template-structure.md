@@ -46,11 +46,6 @@ Four required columns, no extras. Write it with Python or a plain text editor wi
 > suggest otherwise; ignore them. A 2026 sweep corrected 51 models that had read the field
 > as desirability.
 
-> **The first column must be filled for every input.** For a model with `Output Consistency:
-> Fixed`, `ersilia test` flags every input whose first output column is empty, so put a column
-> that every molecule gets first, never a sparse one (a conditional prediction, say). The symptom
-> is `Validation error: sequence item 0: expected str instance, tuple found`.
-
 ### Naming conventions by model type
 
 | Model type | Output naming |
