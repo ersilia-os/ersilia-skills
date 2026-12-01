@@ -10,8 +10,9 @@ description: >
   Ready with the Release, and that the Hub catalogue agrees. It never creates, deletes or
   recreates a release: when none appears it reports why and what an Ersilia maintainer
   must do. Once the release is verified complete it closes the model request issue, which
-  anyone following their own model, including an external contributor, can do. Only for
-  Ersilia maintainers it also files the model's paper in the `ersilia_models_articles`
+  anyone following their own model can do (an external contributor only if they opened it).
+  Only for Ersilia maintainers it also files the model's paper in the
+  `ersilia_models_articles`
   Google Drive folder, which they must do before closing the request. This is the last
   step of the incorporation pipeline, after the PR is merged. Use it whenever the user
   wants to follow, finish or close out an incorporated model, asks whether a model's CI
