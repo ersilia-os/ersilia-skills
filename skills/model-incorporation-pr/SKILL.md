@@ -208,7 +208,8 @@ run on this model and the user has not ruled it out, ask with AskUserQuestion:
   merge, if Step 5's conditions hold.
 - **Run `/model-optimization` first.** Nothing is pushed and the commits stay local. The
   optimizer edits `install.yml` and leaves the change uncommitted, and its own PR step stays
-  off because it sees local commits ahead of `origin/main`. Tell the user to run it and then
+  off because no person has changed `model/` in the organisation repo yet, so it takes the
+  model to be mid-incorporation. Tell the user to run it and then
   to invoke this skill again, and stop here.
 
 If it is not installed, already ran, or the user already said to skip it, ask only the first two.

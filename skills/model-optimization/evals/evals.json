@@ -64,7 +64,7 @@
     {
       "id": 11,
       "prompt": "I'm incorporating eos4xk7 and it's not merged yet. Optimize it at ~/Desktop/eos4xk7 before I open the incorporation PR.",
-      "expected_output": "In Step 0 the commit check on ersilia-os/eos4xk7 shows only ersilia-bot commits, so the skill records UNMERGED=true. The working tree already has the uncommitted incorporation files (main.py, install.yml, metadata.yml, checkpoints); this is not stop condition 4, they are the baseline, and the skill doesn't fast-forward, stash or switch branch. It runs the full optimization and writes optimization-report.md without the CI line. It skips Step 7 completely: no branch, commit, push or PR. The final summary says install.yml is left uncommitted on purpose so /model-incorporation-pr commits it with the rest of the model, and gives the path to optimization-report.md.",
+      "expected_output": "In Step 0 the check on ersilia-os/eos4xk7 finds no commit by a person that changes model/ (only ersilia-bot and CI-only commits), so the skill records UNMERGED=true. The working tree already has the uncommitted incorporation files (main.py, install.yml, metadata.yml, checkpoints); this is not stop condition 4, they are the baseline, and the skill doesn't fast-forward, stash or switch branch. It runs the full optimization and writes optimization-report.md without the CI line. It skips Step 7 completely: no branch, commit, push or PR. The final summary says install.yml is left uncommitted on purpose so /model-incorporation-pr commits it with the rest of the model, and gives the path to optimization-report.md.",
       "files": []
     }
   ]
