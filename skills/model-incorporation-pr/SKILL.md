@@ -336,5 +336,5 @@ change repository settings or secrets, add a CI-skip token, or use `Fixes`.
 
 > **Remaining steps:**
 > 1. Merge the pull request, if it was not merged above
-> 2. Run `/model-incorporation-release` to confirm CI is green, check the release, deposit
->    the paper and close the request
+> 2. Run `/model-incorporation-release` to follow the workflows until the model is released and
+>    close the request (Ersilia maintainers also file the paper)
