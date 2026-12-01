@@ -409,7 +409,7 @@ def run_tool(model, input_file, output_file):
         result = model.get_repr(smiles, return_atomic_reprs=False)
         return np.array(result["cls_repr"])
 
-    nan_row = [None] * N_DIMS
+    empty_row = [None] * N_DIMS
     rows = []
     for i in range(0, len(smiles_list), BATCH_SIZE):
         batch = smiles_list[i : i + BATCH_SIZE]
@@ -424,7 +424,7 @@ def run_tool(model, input_file, output_file):
                         try:
                             rows.append(f.result(timeout=MOL_TIMEOUT)[0].tolist())
                         except TimeoutError:
-                            rows.append(nan_row)
+                            rows.append(empty_row)
 
     assert len(smiles_list) == len(rows)
     header = [f"feat_{str(i).zfill(3)}" for i in range(N_DIMS)]
