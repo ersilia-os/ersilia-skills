@@ -114,7 +114,7 @@ TARGET=${PARENT:-$ORIGIN}                       # must be ersilia-os/$MODEL_ID
 UP=$(for r in $(git remote); do [ "$(slug "$r")" = "$TARGET" ] && echo "$r" && break; done)
 [ -n "$UP" ] || { git remote add upstream "https://github.com/$TARGET.git" && UP=upstream; }
 git fetch "$UP" && DEFAULT=$(gh repo view "$TARGET" --json defaultBranchRef -q .defaultBranchRef.name)
-gh api "repos/$TARGET/commits" --jq '[.[].commit.author.name] | unique == ["ersilia-bot"]'   # true: not merged yet, only the template
+gh api "repos/$TARGET/commits?path=model&per_page=100" --jq '([.[].commit.author.name] | unique) - ["ersilia-bot"] | length == 0'   # true: not merged yet, no person has changed model/
 git rev-list --count "$UP/$DEFAULT..HEAD"   # must be 0, or the PR would carry unrelated local commits
 git rev-list --count "HEAD..$UP/$DEFAULT"   # if > 0 and the tree is clean: git switch "$DEFAULT" && git merge --ff-only "$UP/$DEFAULT"
 if test -f install.yml; then DEPS=install.yml; elif test -f Dockerfile; then DEPS=Dockerfile; else echo "STOP: no install.yml or Dockerfile"; fi
@@ -123,7 +123,7 @@ grep -E "^(Output Consistency|Input):" metadata.yml 2>/dev/null || grep -E '"(Ou
 
 Don't assume `origin` is the org repo: in a contributor's clone it is their fork, whose default branch can lag behind the org's. `TARGET` is the repo the PR goes to and `$UP` the remote that points at it (`origin` itself when the clone is of the org repo). If `TARGET` isn't `ersilia-os/$MODEL_ID`, or `upstream` already exists and points elsewhere (then add the remote under another name), sort that out before going on. Without `gh` the parent lookup fails too: use the remote that points at `ersilia-os/$MODEL_ID` if there is one, else `origin`, and say so in the log.
 
-**Models still being incorporated.** If the `gh api` line prints `true`, the org repo has only the template commits from `ersilia-bot`: the model is mid-incorporation, and `/model-incorporation-pr` will commit it and open its PR later. Record `UNMERGED=true` in `$WORK/log.md` and then:
+**Models still being incorporated.** If the `gh api` line prints `true`, no person has changed `model/` in the org repo, so it holds only the template and the CI and metadata commits (maintainers' Hub-wide CI updates touch only `.github/`): the model is mid-incorporation, and `/model-incorporation-pr` will commit it and open its PR later. Record `UNMERGED=true` in `$WORK/log.md` and then:
 
 - Optimize the working tree as it is, uncommitted incorporation files included. Don't fast-forward, stash or switch branch: the model is on disk, not on `$UP/$DEFAULT`.
 - Skip Step 7 entirely: no branch, commit, push or PR. Leave your edits to `install.yml` (or the `Dockerfile`) uncommitted, so `/model-incorporation-pr` commits them with the rest of the model.
