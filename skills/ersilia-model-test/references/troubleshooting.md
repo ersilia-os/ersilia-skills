@@ -147,7 +147,7 @@ Empty cells are not a failure in themselves: many working models have them in th
 
 - the model is `Fixed` and the **first** output column is empty for a row (for an Online model, only when it is empty for every row). The error then reads "sequence item 0: expected str instance, tuple found". See ersilia-os/ersilia#1989 for the open question about this case.
 - a whole row is empty. For a `Fixed` model this is the case above; for a `Variable` model the check fails only when every row is empty.
-- a missing value was written as the text `nan` instead of an empty cell. With `ersilia-pack-utils` 0.1.5, `write_out` writes NaN to a `.csv` as `nan`, while Ersilia's own output leaves the cell empty, so Simple Model Run and the bash-versus-Ersilia String Similarity check fail.
+- a missing value was written as the text `nan` instead of an empty cell. With `ersilia-pack-utils` 0.1.5, `write_out` writes NaN to a `.csv` as `nan`, while Ersilia's own output leaves the cell empty, so Simple Model Run and the bash-versus-Ersilia String Similarity check fail. The text `nan`, `null` and `none` also counts as empty, so a first column written as `nan` fails the first-column check too.
 
 Fix `main.py` so that the first output column is filled for the example molecules. A molecule the model genuinely cannot process (an unreadable SMILES, for example) gets `None` in its row, never NaN, 0 or a sentinel: `None` becomes an empty cell in a `.csv`, and the row stays, so the outputs stay aligned with the inputs.
 

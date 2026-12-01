@@ -112,4 +112,4 @@ rm -f <model_path>/<model_id>-test.json
 > 1. Optional: run `/model-incorporation-reproduce` to verify the model performs as reported in the paper
 > 2. Optional: run `/model-optimization` to make the model smaller without changing its outputs; it edits `install.yml` and leaves the change uncommitted, so run it before `/model-incorporation-pr`
 > 3. Run `/model-incorporation-pr` to commit, push, open the pull request and, with your approval, merge it once every check is green
-> 4. Run `/model-incorporation-release` to confirm CI is green, check the release, deposit the paper and close the request
+> 4. Run `/model-incorporation-release` to follow the workflows until the model is released and close the request (Ersilia maintainers also file the paper)

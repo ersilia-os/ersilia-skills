@@ -194,6 +194,6 @@ Once the test passes and the example output matches (or the user has accepted an
 > 1. Optional: run `/model-incorporation-reproduce` to verify the model reproduces the metrics reported in its paper
 > 2. Optional, for a model that is not yet in the Hub: run `/model-optimization` to make the model smaller without changing its outputs; it edits `install.yml` and leaves the change uncommitted, so run it before `/model-incorporation-pr`
 > 3. For a model that is not yet in the Hub, run `/model-incorporation-pr` to commit the fixes, push, open the pull request and, with your approval, merge it once every check is green. For a model already in the Hub, commit the fixes and open a pull request from your fork to `ersilia-os/<model_id>` by hand
-> 4. Run `/model-incorporation-release` to confirm CI is green, check the release, deposit the paper and close the request
+> 4. Run `/model-incorporation-release` to follow the workflows until the model is released and close the request (Ersilia maintainers also file the paper)
 
 **Open the PR from the user's fork, as the other skills do.** Pushing, opening the PR and re-running workflows are the user's decisions: ask before each one.
