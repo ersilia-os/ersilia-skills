@@ -5,6 +5,11 @@ incorporations; the model IDs are there so the evidence can be re-read with
 `gh run list -R ersilia-os/<id>`. **Add a new entry whenever a release teaches something
 new**, in the same shape.
 
+**Since 2026-11-27 the skill only monitors the release.** It never creates, deletes or
+recreates a release. Where an entry below says to make, publish or recreate a release, or
+to re-run or dispatch a workflow, that is what an Ersilia maintainer does by hand: the skill
+reports the situation, shows the command as information, and does not run it.
+
 ## The CI chain, briefly
 
 Every eos repo carries thin wrappers around `ersilia-os/ersilia-model-workflows`:
@@ -79,6 +84,20 @@ tag on main HEAD from the merged PR's label (`v1.0.0` when the repo has no tags)
 - **Symptom:** "Test model image" shows `completed`/`success`, but `post-upload` is `in_progress` with no conclusion. The release may already exist.
 - **Cause:** GitHub can mark the run complete before its last job ends.
 - **What to do:** treat it as running and watch the post-upload job until it completes. `ci_status.py` now returns `running` here; older versions reported a false `post_upload_skipped`. Do not re-run anything.
+
+## A background watch ends before the chain does (eos9bll, 2026-11-27)
+
+- **Symptom:** a background `gh run watch --exit-status` exited with code 1 and "error
+  connecting to api.github.com" while the run was fine. A watch can also just be gone:
+  Claude Code is reported to stop a background command after about 30 minutes (from the
+  review of ersilia-skills#76; not checked here), and "Test model image" takes 1–12 h.
+- **Cause:** a watch is one long-lived client, so a network blip or the end of the
+  background command stops it, and with `--exit-status` an exit code of 1 means either
+  "the run failed" or "the watch broke".
+- **What to do:** never trust the watch's exit code. Whenever a watch ends, for whatever
+  reason, run `ci_status.py` again and act on `overall`; if it is still `running`, start a
+  new watch for each id in `watch`, and repeat until the chain has finished. The skill no
+  longer passes `--exit-status`.
 
 ## One architecture fails inside a green image run (eos1ltv)
 
