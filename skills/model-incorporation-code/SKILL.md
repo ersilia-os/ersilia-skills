@@ -242,10 +242,17 @@ Rules (the reasons are in `references/main-py-patterns.md`, "How Ersilia calls m
    write_out(outputs, header, output_file, np.float32)
    ```
 
-   `read_smiles` returns `(header, smiles_list)` and reads `.csv` and `.bin` inputs.
+   `read_smiles` returns `(header, smiles_list)` and reads `.csv` and `.bin` inputs. It raises
+   `IndexError` on a blank line in a `.csv` input; to test an empty SMILES, write `""`.
    `write_out` writes `.csv` outputs as they are and `.bin` outputs as `np.float32` or `np.int32`
-   only (NaN and inf are clipped). The `header` must match the `name` column of
-   `run_columns.csv` exactly (Phase 4).
+   only. The `header` must match the `name` column of `run_columns.csv` exactly (Phase 4).
+
+   **Pass a missing value as `None` in a list of rows, never as NaN.** A `None` becomes an empty
+   cell in a `.csv` and NaN in a `.bin` with `np.float32`; with `np.int32` it raises `TypeError`.
+   NaN, by contrast, is written to a `.csv` as the text `nan`, while Ersilia's own output leaves
+   such a cell empty, so `ersilia test` finds the two outputs different and fails. (In a `.bin`
+   NaN stays NaN and ±inf become the `float32` maximum and minimum; in a `.csv` they are written
+   as `inf`.)
 7. **Keep `main.py` minimal.** Logic beyond a few lines — model class definitions,
    preprocessing, postprocessing, custom tokenisation — belongs in dedicated helper modules
    (e.g. `predict.py`, `preprocess.py`) in `model/framework/code/`, imported by `main.py` and
@@ -258,7 +265,7 @@ See `references/main-py-patterns.md` for annotated patterns organised by model t
 **Important checks before finishing main.py:**
 - Test that `main.py` runs without errors on a single SMILES first.
 - Confirm outputs are in the correct order (same order as input SMILES).
-- Handle invalid / unparseable SMILES gracefully (return `None` or a sentinel value for that row).
+- Handle invalid / unparseable SMILES gracefully: give that row `None` values, not NaN or a sentinel.
 - Confirm the loaded model can be reused: Phase 6 calls `run_tool()` twice on one loaded model.
 
 ---
@@ -318,6 +325,14 @@ Rules (details in `references/template-structure.md`):
 The row count of this file is not free: **`Output Dimension` in `metadata.yml` must
 equal the number of data rows here**, and `/model-incorporation-metadata` relies on it.
 If you change the number of output columns, update the metadata to match.
+
+**Column order: the first column must be filled for every input.** For a model with
+`Output Consistency: Fixed`, `ersilia test` flags every input whose first output column (the
+one after `key` and `input` in Ersilia's output) is empty, so put a column that every molecule
+gets first, never one that is empty for many molecules (a conditional prediction, say). For an
+`Online` model the test fails only if that column is empty for every input. The symptom is a
+failed CSV output check that reads `Validation error: sequence item 0: expected str instance,
+tuple found` (the flagged rows are tuples that the test then fails to join into text).
 
 Examples from real Ersilia models. These are shown **as they exist in the hub**, which is
 why two of them use `dim_` and `smiles_` rather than the preferred `feat_` and `smi_` —

@@ -77,10 +77,19 @@ What follows for the code:
 > `csv.writer` for Ersilia's own input and output.
 >
 > - `read_smiles(input_file)` returns `(header, smiles_list)` and reads `.csv` and `.bin` inputs.
+>   It raises `IndexError` on a blank line in a `.csv` input; to test an empty SMILES, write `""`.
 > - `write_out(outputs, header, output_file, dtype)` writes `.csv` outputs as they are, and `.bin`
->   outputs as `np.float32` or `np.int32` only (NaN and inf are clipped, and a `None` becomes
->   NaN with `np.float32`, but cannot be stored with `np.int32`). The `header` must match the
->   `name` column of `run_columns.csv` exactly.
+>   outputs as `np.float32` or `np.int32` only. The `header` must match the `name` column of
+>   `run_columns.csv` exactly.
+> - **A missing value is `None` in a list of rows, never NaN.** What `write_out` does with each
+>   (`ersilia-pack-utils` 0.1.5):
+>   - `None`: an empty cell in a `.csv`, NaN in a `.bin` with `np.float32`, and a `TypeError`
+>     with `np.int32` (so use `np.float32` when rows can be empty);
+>   - NaN: the text `nan` in a `.csv`, NaN in a `.bin`;
+>   - ±inf: the text `inf` / `-inf` in a `.csv`, the `float32` maximum / minimum in a `.bin`.
+>
+>   Ersilia's own output leaves a missing cell empty, so a `nan` in `run_output.csv` makes
+>   `ersilia test` find the two outputs different, and fail.
 
 > **Prefer the `feat_` prefix for representation/featurisation output columns** (e.g.
 > `feat_000` for 512 dims, `feat_0000` for 2048 dims), zero-padding the index to the width
@@ -92,7 +101,7 @@ What follows for the code:
 Also true of every pattern:
 - `root = os.path.dirname(os.path.abspath(__file__))` gives the script location, and
   `os.path.join(root, "..", "..", "checkpoints")` the checkpoints folder. Never use an absolute path.
-- An invalid or unparseable SMILES gives an empty row (`None`), never an exception that stops the batch.
+- An invalid or unparseable SMILES gives an empty row (`None` values, never NaN), never an exception that stops the batch.
 - `assert len(smiles_list) == len(outputs)` before writing.
 
 ---
@@ -151,16 +160,39 @@ def load_tool():
     return ADMETModel()
 
 
+def none_if_nan(v):
+    return None if v != v else v  # NaN is the only value that differs from itself
+
+
 def run_tool(model, input_file, output_file):
     _, smiles_list = read_smiles(input_file)
     preds = model.predict(smiles=smiles_list)  # a DataFrame, one row per molecule
     assert len(smiles_list) == len(preds)
     header = [c.lower().replace("-", "_") for c in preds.columns]  # match run_columns.csv
-    write_out(preds.to_numpy(), header, output_file, np.float32)
+    # If the library returns NaN for a molecule it cannot score, write_out(preds.to_numpy(), ...)
+    # would put the text "nan" in a .csv. Turn NaN into None first.
+    rows = [[none_if_nan(v) for v in row] for row in preds.to_numpy().tolist()]
+    write_out(rows, header, output_file, np.float32)
 
 
 if __name__ == "__main__":
     run_tool(load_tool(), sys.argv[1], sys.argv[2])
+```
+
+#### Optional: warm the model up in `load_tool()`
+
+Some libraries keep their own per-process cache (a sub-model loaded on first use, say), filled
+by the first call. Calling the model once on one small molecule at the end of `load_tool()`
+fills it at load time instead of during the first batch. Keep the input fixed and small, and
+discard the result.
+
+```python
+def load_tool():
+    from some_library import Predictor  # a library with its own per-process cache
+
+    model = Predictor(os.path.join(checkpoints, "weights.pt"))
+    model.predict(["CCO"])  # warm-up: result discarded
+    return model
 ```
 
 ---
@@ -312,7 +344,9 @@ def run_tool(model, input_file, output_file):
     outputs = np.asarray(model(smiles_list))
     assert len(smiles_list) == len(outputs)
     header = [f"feat_{str(i).zfill(4)}" for i in range(outputs.shape[1])]
-    write_out(outputs, header, output_file, np.float32)
+    # if the library returns NaN for a molecule it cannot featurise, pass None instead
+    rows = [[None if v != v else v for v in row] for row in outputs.tolist()]
+    write_out(rows, header, output_file, np.float32)
 
 
 if __name__ == "__main__":
@@ -392,10 +426,10 @@ def run_tool(model, input_file, output_file):
                         except TimeoutError:
                             rows.append(nan_row)
 
-    X = np.array(rows, dtype=float)  # a None becomes NaN
-    assert len(smiles_list) == X.shape[0]
-    header = [f"feat_{str(i).zfill(3)}" for i in range(X.shape[1])]
-    write_out(X, header, output_file, np.float32)
+    assert len(smiles_list) == len(rows)
+    header = [f"feat_{str(i).zfill(3)}" for i in range(N_DIMS)]
+    # rows hold None, not NaN, for the molecules that timed out
+    write_out(rows, header, output_file, np.float32)
 
 
 if __name__ == "__main__":
@@ -492,6 +526,9 @@ if __name__ == "__main__":
 | Hardcoded absolute path to checkpoints | Use `os.path.join(root, "..", "..", "checkpoints")` |
 | Exception crashes the whole batch | Wrap per-molecule inference in `try/except`, return `None` for that row |
 | Output length != input length | Always `assert len(smiles_list) == len(outputs)` |
+| A missing value passed as NaN (`preds.to_numpy()`, `np.nan`, `float("nan")`) | Pass `None` in a list of rows. A `.csv` gets the text `nan`, Ersilia's own output leaves the cell empty, and `ersilia test` fails on the difference |
+| First output column empty for many molecules (`Fixed` models) | Put a column that is filled for every input first (in `run_columns.csv` and in the output). `ersilia test` flags every row whose first column is empty, with `Validation error: sequence item 0: expected str instance, tuple found` |
+| Blank line in a `.csv` input, to test an empty SMILES | `read_smiles` raises `IndexError`; write `""` instead |
 | `np.int32` with missing rows | `None` cannot be stored as `int32`; use `np.float32` when rows can be empty |
 | GPU not available in Docker | Default to CPU (`map_location="cpu"`) |
 | Missing helper `.py` from source repo | Copy into `model/framework/code/`; that folder is first on `sys.path` both as a script and under warm serving |

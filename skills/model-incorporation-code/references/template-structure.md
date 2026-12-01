@@ -46,6 +46,11 @@ Four required columns, no extras. Write it with Python or a plain text editor wi
 > suggest otherwise; ignore them. A 2026 sweep corrected 51 models that had read the field
 > as desirability.
 
+> **The first column must be filled for every input.** For a model with `Output Consistency:
+> Fixed`, `ersilia test` flags every input whose first output column is empty, so put a column
+> that every molecule gets first, never a sparse one (a conditional prediction, say). The symptom
+> is `Validation error: sequence item 0: expected str instance, tuple found`.
+
 ### Naming conventions by model type
 
 | Model type | Output naming |
@@ -264,5 +269,7 @@ type, in `references/main-py-patterns.md`):
 - Heavy imports, reading `model/checkpoints/` and building the model go in `load_tool()`, which
   returns everything `run_tool()` needs. Nothing is kept between batches.
 - No work at module level (no `sys.argv`, no inference), and no `sys.exit()` in the functions.
-- Invalid or unparseable SMILES give an empty row (`None`), never an exception.
+- Invalid or unparseable SMILES give an empty row (`None` values), never an exception.
+- A missing value is `None` in a list of rows, never NaN: a `.csv` written from NaN holds the
+  text `nan`, which differs from the empty cell in Ersilia's own output and fails `ersilia test`.
 - The `header` passed to `write_out` must match the `name` column of `run_columns.csv`.
