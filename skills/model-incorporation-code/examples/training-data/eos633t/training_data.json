@@ -1,0 +1,43 @@
+{
+  "eos_id": "eos633t",
+  "slug": "moler-enamine-blocks",
+  "task": "Sampling",
+  "subtask": "Generation",
+  "dependencies": [
+    {
+      "data_role": "generative-training",
+      "dataset": "GuacaMol standardised dataset (derived from ChEMBL 24)",
+      "dataset_version": "GuacaMol v1 (train/valid/test .smiles files)",
+      "n_compounds": "1,273,104 training (79,568 validation / 238,706 test) as reported by the MoLeR preprocessing output",
+      "label_kind": "none",
+      "source_url": "https://figshare.com/projects/GuacaMol/56639",
+      "data_license": "CC-BY-SA-3.0",
+      "data_license_source": "https://chembl.gitbook.io/chembl-interface-documentation/about",
+      "data_license_basis": "database-terms",
+      "materialisable": "yes: the GuacaMol training set is a single downloadable SMILES file of 1.27M molecules, under 5M rows",
+      "reason": "The model loads a MoLeR VAE checkpoint (checkpoints/MODEL_DIR) via molecule-generation's load_model_from_directory and uses its encoder/decoder; the upstream microsoft/molecule-generation README distributes exactly one default-hyperparameter checkpoint and documents GuacaMol-format data with those row counts. GuacaMol's own README states the training set is standardised ChEMBL, so ChEMBL's CC-BY-SA-3.0 propagates.",
+      "confidence": "medium",
+      "evidence": "ersilia-os/eos633t model/framework/code/main.py (MODEL_DIR, load_model_from_directory); Dockerfile (molecule-generation==0.4.1); microsoft/molecule-generation README (figshare checkpoint link, GuacaMol format, 'Wrote 1273104 datapoints to .../train.jsonl.gz'); BenevolentAI/guacamol README (ChEMBL-derived dataset, figshare download links)",
+      "notes": ""
+    },
+    {
+      "data_role": "fragment-library",
+      "dataset": "Enamine building blocks / fragments set shipped as fragments_from_enamine.smi",
+      "dataset_version": "not recorded; download date unknown",
+      "n_compounds": "254,517",
+      "label_kind": "none",
+      "source_url": "https://enamine.net/building-blocks",
+      "data_license": "LicenseRef-Proprietary-Enamine",
+      "data_license_source": "https://enamine.net/building-blocks",
+      "data_license_basis": "database-terms",
+      "materialisable": "yes (file is reachable), but it is an Enamine commercial catalogue extract, so redistribution is governed by Enamine's terms rather than by the model repo",
+      "reason": "main.py reads BLOCKS_LIST = checkpoints/fragments_from_enamine.smi at run time and encodes batches of these blocks, decoding them onto the input molecule's Murcko scaffold. The fragment pool is a fixed library the model draws from, not just an example input.",
+      "confidence": "high",
+      "evidence": "ersilia-os/eos633t model/framework/code/main.py (BLOCKS_LIST, read_blocks, scaffold_based_sampling); access.json (checkpoints public); file downloaded from the public eosvc S3 bucket and row-counted",
+      "notes": "",
+      "file": "fragments.csv",
+      "file_source": "https://eosvc-models-public.s3.eu-central-1.amazonaws.com/eos633t/model/checkpoints/fragments_from_enamine.smi",
+      "file_notes": "Enamine building blocks shipped as fragments_from_enamine.smi (254,517); differs from eos9taz's file of the same name"
+    }
+  ]
+}

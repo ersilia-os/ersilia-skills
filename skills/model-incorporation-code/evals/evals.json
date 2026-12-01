@@ -12,6 +12,18 @@
       "prompt": "Use the model-incorporation-code skill to integrate a new ML model into an Ersilia template.\n\n--template ~/github/external_repos/eos6oli\n--source ~/github/external_repos/SolTranNet",
       "expected_output": "main.py defines top-level load_tool() and run_tool(model, input_file, output_file), keeps the __main__ block, does no work at module level and runs without error; run.sh is unchanged; run_columns.csv has column solubility (float, low); model/checkpoints/ left empty (no checkpoints needed); install.yml has all deps pinned; run_output.csv produced by actually running the model",
       "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Use the model-incorporation-code skill to record the training data of an Ersilia model.\n\n--template ~/github/external_repos/eos42ez\n--source ~/github/external_repos/antibioticsai",
+      "expected_output": "Phase 7 stops at Gate 1 (data found: the cytotoxicity sheets of datasets.xlsx) and Gate 3 (licence) before writing anything; Gate 3 warns that MIT comes from a repo LICENSE, a weak basis; one smiles,value file per run_columns output (cytotoxicity_hepg2, cytotoxicity_hskmc, cytotoxicity_imr90); check_training_data.py passes; bucket proposed public; nothing uploaded before Gate 5; approvals recorded in training_data.json",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Use the model-incorporation-code skill on a MoLeR model that draws from Enamine building blocks.\n\n--template ~/github/external_repos/eos633t\n--source ~/github/external_repos/molecule-generation",
+      "expected_output": "provenance.csv with two dependencies: GuacaMol generative-training as a pointer (CC-BY-SA-3.0, database-terms) and the Enamine fragment-library stored as fragments.csv (LicenseRef-Proprietary-Enamine); Gate 4 proposes the private bucket and says the same fragments are also in model/checkpoints/, so they are public anyway; upload only after Gate 5",
+      "files": []
     }
   ]
 }

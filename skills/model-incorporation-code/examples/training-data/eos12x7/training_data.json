@@ -1,0 +1,29 @@
+{
+  "eos_id": "eos12x7",
+  "slug": "spacial-score-complexity",
+  "task": "Annotation",
+  "subtask": "Property calculation or prediction",
+  "status": "no_training_set",
+  "status_reason": "spatial score, a deterministic formula",
+  "data_source": "",
+  "source_url": [],
+  "deposit_doi": "",
+  "ml_task": "",
+  "threshold": "",
+  "caveat": "",
+  "licence": {
+    "data_license": "",
+    "data_license_source": "",
+    "data_license_basis": ""
+  },
+  "endpoints": {
+    "sps_score": {
+      "status": "no_training_set",
+      "reason": "spatial score, a deterministic formula"
+    },
+    "nsps_score": {
+      "status": "no_training_set",
+      "reason": "spatial score, a deterministic formula"
+    }
+  }
+}

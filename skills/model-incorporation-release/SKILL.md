@@ -223,7 +223,11 @@ From the `release_state.py` JSON, confirm and report:
 
 - DockerHub `latest` and the release tag share one digest (`docker.match`);
 - metadata.yml has `Status: Ready`, `Release` equal to the tag, and `DockerHub` filled;
-- the Hub catalogue (`catalog`) agrees. A lag here is a **warning**, not a failure, because it syncs after metadata.
+- the Hub catalogue (`catalog`) agrees. A lag here is a **warning**, not a failure, because it syncs after metadata;
+- the training-data record is in eosvc, in the bucket `access.json` names for `fit`:
+  `aws s3 ls s3://eosvc-models-<public|private>/<id>/model/framework/fit/training_data/README.md`.
+  If it is missing, report it and point to `/model-incorporation-code` (Phase 7, "Existing
+  model"); it does not block the release.
 
 ## Step 4 — File the paper (Ersilia maintainers only)
 

@@ -1,0 +1,4 @@
+eos_id,slug,endpoint,coverage_status,has_file,file,n_rows,coverage_reason
+eos42ez,antibiotics-ai-cytotox,cytotoxicity_hepg2,extracted,yes,eos42ez/cytotoxicity_hepg2.csv,39312,
+eos42ez,antibiotics-ai-cytotox,cytotoxicity_hskmc,extracted,yes,eos42ez/cytotoxicity_hskmc.csv,39312,
+eos42ez,antibiotics-ai-cytotox,cytotoxicity_imr90,extracted,yes,eos42ez/cytotoxicity_imr90.csv,39312,

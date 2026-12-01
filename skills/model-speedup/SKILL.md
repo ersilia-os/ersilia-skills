@@ -67,7 +67,7 @@ their licence forbids it; then put the faster version in Ersilia's own file) and
 for pattern 5, `model/checkpoints/` (new checkpoint file; the folder stays in git if every
 file is under 100 MiB, otherwise it goes to eosvc as a whole; never Git LFS).
 
-Never touch `run.sh`, `metadata.*`, `install.yml` / `Dockerfile` (dependencies are the
+Never touch `run.sh`, `model/framework/fit/`, `metadata.*`, `install.yml` / `Dockerfile` (dependencies are the
 `model-optimization` skill's job), `src/service.py`, `pack.py`, or
 `examples/run_output.csv` (it must still match, since outputs are identical).
 **Never commit or push**; the user does that after testing.

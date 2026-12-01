@@ -93,7 +93,9 @@ Note the Source Code URL and Publication URL — you will need them. Confirm whi
 Use the PDF reading tools to extract:
 - What the model predicts (property, activity, representation, etc.)
 - Number of endpoints/outputs (crucial for Output Dimension)
-- Training dataset and target organisms
+- Training dataset and target organisms. If `model/framework/fit/training_data/README.md`
+  exists, take the dataset, its size and its source from there; it was checked against the
+  data itself
 - Disease or application area
 - Whether outputs are probabilities, measured values, or generated structures
 - Year of publication and publication venue (journal vs preprint) — and, if it is a

@@ -251,6 +251,11 @@ Prerequisite: {what must exist or happen first}.
 Released under {license}. Priority: {High / Medium / Low} because {specific Hub gap filled}.
 ```
 
+"Open licence" in a prerequisite means the licence of the **data**, traced to where it was
+published, not the code licence. ChEMBL-derived data is CC-BY-SA-3.0, DrugBank is
+non-commercial, ZINC has no stated licence. Rules: `model-incorporation-code`,
+`references/training-data.md`.
+
 **Priority heuristics:**
 - **High** — no Hub coverage of this endpoint/task, or it is a named priority (AMR, Plasmodium, TB, ADMET).
 - **Medium** — partial Hub coverage; this route adds a new organism, endpoint, or meaningfully better accuracy.

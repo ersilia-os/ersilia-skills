@@ -1,0 +1,35 @@
+{
+  "eos_id": "eos1soi",
+  "slug": "non-growing-antimicrobial",
+  "task": "Annotation",
+  "subtask": "Activity prediction",
+  "status": "extracted",
+  "status_reason": "",
+  "data_source": "Published screen against non-growing uropathogenic E. coli (npj Antimicrobials 2025, s44259-025-00097-0)",
+  "source_url": [
+    "ersilia-os/eos1soi/model/framework/fit/data/train_filtered.csv"
+  ],
+  "deposit_doi": "",
+  "ml_task": "classification",
+  "threshold": "",
+  "caveat": "",
+  "licence": {
+    "data_license": "NOASSERTION",
+    "data_license_source": "",
+    "data_license_basis": "unrecorded"
+  },
+  "endpoints": {
+    "nongrowing_antimicrobial_rank": {
+      "source": "ersilia-os/eos1soi/model/framework/fit/data/train_filtered.csv",
+      "source_note": "see model repo",
+      "notes": "train_filtered.csv is the curated set; train.csv is the unfiltered superset",
+      "label_type": "binary",
+      "n_unlabelled_excluded": "0",
+      "n_sentinel_dropped": "0",
+      "n_duplicates_dropped": "0",
+      "data_license": "NOASSERTION",
+      "data_license_source": "",
+      "data_license_basis": "unrecorded"
+    }
+  }
+}

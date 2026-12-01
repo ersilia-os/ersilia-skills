@@ -44,7 +44,7 @@ This skill works only inside a model repository. It needs no changes to ersilia,
 | `Dockerfile` (legacy models only) | same as install.yml, but only the `RUN pip install …` / `RUN conda install …` lines |
 | `model/framework/code/main.py` and auxiliary code under `model/framework/code/` | **only** to delete dead imports: import statements whose package never runs after it is imported and whose imported names are used on no line that ran (see `code_imports` in the summary), so that package can be dropped. Delete the whole statement (all its lines). No other code changes: don't rewrite annotations, don't make imports lazy, don't touch logic. |
 
-**Never touch:** `model/framework/run.sh`, `model/checkpoints/`, `model/framework/examples/run_output.csv`, `metadata.yml` / `metadata.json`, or the directory structure. Never delete, move or rename folders. On legacy models, also never touch `src/service.py`, `pack.py`, or the Dockerfile's `FROM`, `MAINTAINER`, `WORKDIR /repo` and `COPY . /repo` lines. The `FROM` tag fixes the Python version and the base image, and the test requires the other two lines as they are.
+**Never touch:** `model/framework/run.sh`, `model/checkpoints/`, `model/framework/fit/` (training code and the training-data record), `model/framework/examples/run_output.csv`, `metadata.yml` / `metadata.json`, or the directory structure. Never delete, move or rename folders. On legacy models, also never touch `src/service.py`, `pack.py`, or the Dockerfile's `FROM`, `MAINTAINER`, `WORKDIR /repo` and `COPY . /repo` lines. The `FROM` tag fixes the Python version and the base image, and the test requires the other two lines as they are.
 
 ### Two template formats
 

@@ -572,10 +572,15 @@ If N_generated is not stated: ask the user, suggesting N = 100.
 
 The training set is needed for novelty computation and distribution comparison.
 
-1. Check `<template>/data/` and any subdirectories for a training set file.
-2. Check `<template>/README.md` and `<template>/metadata.yml` for training data references or links.
-3. Check the paper's "Data availability" section for a download link.
-4. Search the web for the named training set if a name is mentioned in the paper.
+1. Check `<template>/model/framework/fit/training_data/` first: its `README.md` and
+   `provenance.csv` say which data the model depends on, and any stored file is there. If the
+   folder is not local, run `conda run -n eosvc eosvc download --path fit/training_data` from
+   the template root (a private `fit` needs credentials). A dependency recorded as a pointer
+   gives the URL and version to download.
+2. Check `<template>/data/` and any subdirectories for a training set file.
+3. Check `<template>/README.md` and `<template>/metadata.yml` for training data references or links.
+4. Check the paper's "Data availability" section for a download link.
+5. Search the web for the named training set if a name is mentioned in the paper.
 
 If training set found: download or use it directly, extract the SMILES column.
 
