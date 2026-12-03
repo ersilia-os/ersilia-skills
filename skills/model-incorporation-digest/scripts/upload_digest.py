@@ -61,6 +61,9 @@ from datetime import date
 from pathlib import Path
 
 from _common import warn
+# The markers of an unfinished digest come from the renderer that writes them, so
+# rewording either one there can never quietly switch off the refusal here.
+from render_report import TODO, UNCHECKED_BANNER
 
 
 FILENAME_RE = re.compile(
@@ -323,8 +326,8 @@ def main(argv: list[str] | None = None) -> int:
     # visibly — a TODO for a missing paragraph, a DRAFT banner for a skipped fact-check —
     # and exits non-zero, but an exit code is easy to miss and a file is easy to upload.
     text = content_bytes.decode("utf-8", errors="replace")
-    for marker, why in (("DRAFT — not fact-checked", "it has not been fact-checked (Step 3a)"),
-                        ("TODO — no `summary`", "a model has no paragraph")):
+    for marker, why in ((UNCHECKED_BANNER, "it has not been fact-checked (Step 3a)"),
+                        (TODO, "a model has no paragraph")):
         if marker in text:
             warn(f"refusing to upload {local.name}: {why}")
             return 1

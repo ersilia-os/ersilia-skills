@@ -587,7 +587,9 @@ python scripts/prepare_fact_check.py --in /tmp/events_clean.json --out-dir /tmp/
 stamped `unverifiable` that still claims `verified: true`. `--skip-fact-check` renders
 unstamped events anyway with a ⚠️ line in the header; use it only when the checkers
 genuinely could not run, and say why at Step 7a. It never overrides the second check, which
-is a data error rather than a skipped step.
+is a data error rather than a skipped step. `python scripts/selftest_fact_check.py` covers
+the gate and the batching, with synthetic events and no network; run it after touching
+either script.
 
 The checkers run on the cleaned set, not the pool, because only what is about to be
 published needs checking, and after the ledger the cleaned set is the small one.

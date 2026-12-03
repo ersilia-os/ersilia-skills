@@ -43,7 +43,7 @@ footer: `{Month}'s digest is also up: [{basename}]({pages_url})`. This was first
 2026-11-02, when September was published alongside October: two alerts in a row, one of
 them two months late, is noise.
 
-## Formatting — two traps, both hit before
+## Formatting — two traps hit before, and one quirk to leave alone
 
 - **Bold is `**double**`, never `*single*`.** The `slack_send_message` MCP tool takes
   standard markdown and converts it, so `*x*` posts as *italic*. This template used single

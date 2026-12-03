@@ -43,7 +43,10 @@ reads it before it sees the claim, catches what the author cannot.
 
 ## The stamp
 
-Every event in the pool gets:
+Every event that was sent to a checker — the cleaned set, which is what will be published —
+gets the stamp below, in its pool entry. Events that Step 6 dropped (out of the window,
+already seen) were never re-read, so they get no stamp: if a later change brings one back
+into the cleaned set, the renderer then refuses it until it has been checked.
 
 ```json
 "fact_check": {"date": "2026-12-03", "verdict": "corrected", "note": "APBJC abstract deadline 3 May → 4 June"}
@@ -51,6 +54,10 @@ Every event in the pool gets:
 
 - `verdict` is one of `confirmed` (nothing changed), `corrected` (one or more fields
   fixed), `unverifiable` (no readable source confirms the event's core facts).
+- The checker reports in its own words; map them as follows. **CORRECT** → `confirmed`.
+  **ERRORS** → `corrected`, once you have applied the fixes (if a fix leaves the core facts
+  unconfirmed, `unverifiable`). **UNVERIFIABLE** → `unverifiable`. Never copy the checker's
+  word into the stamp: the renderer accepts only the three stamp values.
 - An `unverifiable` event must have `verified: false`, so it renders with †. The renderer
   refuses the combination `unverifiable` + `verified: true`.
 - `note` is for the reviewer at Step 7a, not for the report. It never renders.

@@ -60,7 +60,10 @@ Where to find the sources:
    "fact_check": {"date": "2026-12-03", "verdict": "corrected", "note": "0.61 is the five-fold ensemble; fold 2 is 0.611 per PR #1"}
    ```
 
-   `verdict` is `confirmed`, `corrected` or `unverifiable`. `note` is for the reviewer and
+   `verdict` is `confirmed`, `corrected` or `unverifiable`. The checker reports in its own
+   words; map them: **CORRECT** → `confirmed`, **ERRORS** → `corrected` once you have applied
+   the fixes, **UNVERIFIABLE** → `unverifiable`. Never copy the checker's word into the
+   stamp: the renderer accepts only the three stamp values. `note` is for the reviewer and
    never renders. An unsupported claim is removed or softened, not kept because it is
    probably true. An `unverifiable` stamp means a source could not be read; say which at
    Step 6. The row then renders with † and a footnote saying its claims are unconfirmed,

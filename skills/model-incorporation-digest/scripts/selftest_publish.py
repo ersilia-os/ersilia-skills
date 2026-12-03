@@ -183,6 +183,16 @@ def main():
         check("the refused draft was not published",
               not (remote / "models/26-06-30-models-digest.md").exists())
 
+        blank = dict(CONTEXT)
+        blank["models"] = [{**m, "summary": ""} for m in CONTEXT["models"]]
+        blank_ctx = tmp / "blank.json"
+        blank_ctx.write_text(json.dumps(blank))
+        unfinished = tmp / "26-05-31-models-digest.md"
+        run(["render_report.py", str(blank_ctx), "--out", str(unfinished)], env)
+        t = run(["upload_digest.py", "--digest", str(unfinished)], env)
+        check("a digest with a missing paragraph is refused",
+              t.returncode == 1 and "no paragraph" in t.stderr, t.stderr.strip()[:120])
+
     print()
     if failures:
         print(f"{len(failures)} check(s) failed: {', '.join(failures)}")
