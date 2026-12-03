@@ -13,25 +13,48 @@ reference, the literature digest posts to `#literature` = `C010067BP2Q`.)
 ## Template
 
 ```markdown
-📦 *New model incorporation digest — {Month YYYY}*
+📦 **New model incorporation digest — {Month YYYY}**
 
 {n} models incorporated. {hub_size_at_month_end} models in the Hub by the end of {Month}.
 
-*{Task}* ({n})
+**{Task}** ({n})
 • {Title} — {First Author}, {Institution}
 • {Title} — {what the cited paper gave} by {First Author}, {Institution}; model trained by Ersilia   ← Internal / Replicated
+• {Title} — {collection} by {its producer}; search built by Ersilia   ← Internal, no paper
 • …
 
 {one block per task category, in the digest's own order}
 
 {status line}
 
-Read it: {pages_url}
+{catch-up line, only when an earlier month is published in the same run}
+
+Read it: [{report_basename}]({pages_url})
 ```
 
 `{pages_url}` is the rendered GitHub **Pages** URL — the **first** line printed by
 `upload_digest.py` (`https://ersilia-os.github.io/digests/models/{YY-MM-DD}-models-digest.html`).
-Use it, not the github.com blob URL, which is the raw markdown.
+Use it, not the github.com blob URL, which is the raw markdown. `{report_basename}` is the
+filename without its extension.
+
+**Catch-up line.** When a missed month is published in the same run as the current one, it
+gets no alert of its own. Instead, the current month's alert carries one line above the
+footer: `{Month}'s digest is also up: [{basename}]({pages_url})`. This was first used on
+2026-11-02, when September was published alongside October: two alerts in a row, one of
+them two months late, is noise.
+
+## Formatting — two traps hit before, and one quirk to leave alone
+
+- **Bold is `**double**`, never `*single*`.** The `slack_send_message` MCP tool takes
+  standard markdown and converts it, so `*x*` posts as *italic*. This template used single
+  asterisks until 2026-11-02. The event-discovery alert hit the same trap on 2026-08-04.
+- **Every URL is a `[label](url)` link, never bare.** A bare URL with a line directly under
+  it lets Slack's autolinker run on into the next line. This shipped in the event-discovery
+  alert on 2026-09-01, when the workspace's `*Sent using* Claude` footer was swallowed into
+  the href. A markdown link has hard bounds.
+- Slack drops the blank line after a bullet list, so each `**{Task}**` heading and the status
+  line sit directly under the previous list. Read back on 2026-11-02. It is cosmetic; do
+  not try to work around it with extra blank lines.
 
 ## Field rules
 
@@ -68,21 +91,21 @@ Use it, not the github.com blob URL, which is the raw markdown.
 ## Worked example
 
 ```text
-📦 *New model incorporation digest — August 2026*
+📦 **New model incorporation digest — August 2026**
 
 10 models incorporated. 248 models in the Hub by the end of August.
 
-*Annotation* (2)
+**Annotation** (2)
 • Antimicrobial activity prediction from EU OpenScreen data — database by Ctibor Škuta, Czech Academy of Sciences; model trained by Ersilia
 • HADES Oral Drug-Likeness — Narek Petrosyan, Denovo Sciences
 
-*Representation* (4)
+**Representation** (4)
 • GLACIER Molecular Embeddings — Emily Nguyen, University of Southern California
 • SAND Shape-Aware Descriptor — Robin Winter, Pfizer
 • NaFM Natural Product Embeddings — Yuheng Ding, Peking University
 • MolCompass Chemical Space Projection — Sergey Sosnin, University of Vienna
 
-*Sampling* (4)
+**Sampling** (4)
 • CoCoGraph Formula-Preserving Generation — Manuel Ruiz-Botella, Universitat Rovira i Virgili
 • CoCoGraph Small-Fragment Inpainting — Manuel Ruiz-Botella, Universitat Rovira i Virgili
 • GenMol Scaffold Decoration — Seul Lee, KAIST
@@ -90,7 +113,7 @@ Use it, not the github.com blob URL, which is the raw markdown.
 
 All 10 Ready.
 
-Read it: https://ersilia-os.github.io/digests/models/26-08-31-models-digest.html
+Read it: [26-08-31-models-digest](https://ersilia-os.github.io/digests/models/26-08-31-models-digest.html)
 ```
 
 ## Rules of decorum

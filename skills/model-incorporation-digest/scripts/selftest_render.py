@@ -50,13 +50,14 @@ def model(identifier, task, subtask, *, title=None, licence="MIT", summary="A fi
             "lead_institutions": institutions if institutions is not None else ["Somewhere"],
         },
         "summary": summary,
+        "fact_check": {"date": "2026-09-01", "verdict": "confirmed"},
     }
 
 
 CONTEXT = {
     "month": "2026-08", "month_label": "August 2026", "catalog_size": 999,
     "hub_size_at_month_end": 248, "month_last_day": "2026-08-31",
-    "n_models": 6, "by_task": {"Representation": 3, "Annotation": 2, "Sampling": 1},
+    "n_models": 7, "by_task": {"Representation": 4, "Annotation": 2, "Sampling": 1},
     "by_status": {"Ready": 5}, "n_global_south": 0,
     "models": [
         # deliberately out of order, and Sampling first, to prove the renderer sorts
@@ -69,6 +70,10 @@ CONTEXT = {
         model("eosANN1", "Annotation", "Activity prediction", authors=["Solo Author"]),
         model("eosREP2", "Representation", "Projection", journal=None, year=2025,
               institutions=[]),
+        # no paper at all: Publication is the code repo, written slightly differently
+        model("eosCODE", "Representation", "Featurization", doi=None, journal=None,
+              source_code="https://github.com/ersilia-os/lazy-sim",
+              raw_publication="http://www.github.com/ersilia-os/lazy-sim.git/"),
         # no DOI, only a raw Publication field — the eos5mnx / OpenReview case
         model("eosNODOI", "Representation", "Featurization", doi=None,
               raw_publication="https://openreview.net/forum?id=ABC123"),
@@ -115,7 +120,7 @@ def main():
         # --- task grouping and order ---------------------------------------
         order = [ln for ln in text.splitlines() if ln.startswith("### ")]
         check("groups are Annotation, Representation, Sampling",
-              order == ["### Annotation — 2 models", "### Representation — 3 models",
+              order == ["### Annotation — 2 models", "### Representation — 4 models",
                         "### Sampling — 1 model"], str(order))
         check("singular for a one-model group", "1 model\n" in text + "\n")
         ann = text.split("### Annotation")[1].split("### Representation")[0]
@@ -144,6 +149,10 @@ def main():
         check("a record with no DOI still gets a paper link",
               "[Paper](https://openreview.net/forum?id=ABC123)" in text)
 
+        code_row = next(ln for ln in text.splitlines() if "eosCODE" in ln)
+        check("a code-repo Publication is not a paper, despite URL spelling",
+              "[Paper]" not in code_row and "preprint" not in code_row, code_row)
+
         # --- the guard against an unfinished digest -------------------------
         half = dict(CONTEXT)
         half["models"] = [dict(m) for m in CONTEXT["models"]]
@@ -153,6 +162,47 @@ def main():
         r3 = render(bad, tmp / "bad.md")
         check("a missing summary exits non-zero", r3.returncode != 0, f"rc={r3.returncode}")
         check("a missing summary leaves a visible TODO", "TODO" in (tmp / "bad.md").read_text())
+
+        # --- the guard against an unchecked digest (Step 3a) -----------------
+        raw = dict(CONTEXT)
+        raw["models"] = [{k: v for k, v in m.items() if k != "fact_check"}
+                         for m in CONTEXT["models"]]
+        unchecked = tmp / "unchecked.json"
+        unchecked.write_text(json.dumps(raw))
+        r5 = render(unchecked, tmp / "unchecked.md")
+        draft = (tmp / "unchecked.md").read_text()
+        check("an unchecked digest exits non-zero", r5.returncode != 0, f"rc={r5.returncode}")
+        check("an unchecked digest carries the DRAFT banner", "DRAFT — not fact-checked" in draft)
+        check("a checked digest carries no banner", "DRAFT" not in text)
+        check("a fully confirmed digest carries no † footnote", "†" not in text)
+        doubtful = dict(CONTEXT)
+        doubtful["models"] = [dict(m) for m in CONTEXT["models"]]
+        doubtful["models"][0] = {**doubtful["models"][0],
+                                 "fact_check": {"date": "2026-09-01", "verdict": "unverifiable"}}
+        doubtful_path = tmp / "doubtful.json"
+        doubtful_path.write_text(json.dumps(doubtful))
+        r8 = render(doubtful_path, tmp / "doubtful.md")
+        flagged = (tmp / "doubtful.md").read_text()
+        flagged_row = next(ln for ln in flagged.splitlines() if "eosSAMP" in ln)
+        check("an unverifiable stamp still renders", r8.returncode == 0, r8.stderr.strip())
+        check("an unverifiable row carries †", "†" in flagged_row, flagged_row)
+        check("only the unverifiable row carries †",
+              sum("†" in ln for ln in flagged.splitlines() if ln.startswith("| [")) == 1)
+        check("the † is explained in a footnote", "† Not every claim" in flagged)
+        bogus = dict(CONTEXT)
+        bogus["models"] = [{**m, "fact_check": {"date": "2026-09-01", "verdict": "looks fine"}}
+                           for m in CONTEXT["models"]]
+        bogus_path = tmp / "bogus.json"
+        bogus_path.write_text(json.dumps(bogus))
+        r6 = render(bogus_path, tmp / "bogus.md")
+        check("an unknown verdict is not a stamp", r6.returncode != 0, f"rc={r6.returncode}")
+        impossible = dict(CONTEXT)
+        impossible["models"] = [{**m, "fact_check": {"date": "2026-02-30", "verdict": "confirmed"}}
+                                for m in CONTEXT["models"]]
+        impossible_path = tmp / "impossible.json"
+        impossible_path.write_text(json.dumps(impossible))
+        r7 = render(impossible_path, tmp / "impossible.md")
+        check("an impossible stamp date is not a stamp", r7.returncode != 0, f"rc={r7.returncode}")
 
         # --- an empty month is a valid digest -------------------------------
         empty = dict(CONTEXT)

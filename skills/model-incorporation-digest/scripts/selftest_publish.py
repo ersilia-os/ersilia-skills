@@ -74,6 +74,7 @@ CONTEXT = {
                         "journal": "Journal of Tests", "year": 2026},
         "credit": {"authors": [{"name": "Ada Lovelace"}], "lead_institutions": ["Somewhere"]},
         "summary": "A fixture model used only by the publish self-test.",
+        "fact_check": {"date": "2026-09-01", "verdict": "confirmed"},
     }],
 }
 
@@ -168,6 +169,29 @@ def main():
         i = run(["upload_digest.py", "--digest", str(impossible)], env)
         check("impossible date refused", i.returncode == 1 and "not a real date" in i.stderr,
               i.stderr.strip()[:120])
+
+        # --- an unchecked or unfinished digest never reaches the network -----
+        raw = dict(CONTEXT)
+        raw["models"] = [{k: v for k, v in m.items() if k != "fact_check"} for m in CONTEXT["models"]]
+        raw_ctx = tmp / "raw.json"
+        raw_ctx.write_text(json.dumps(raw))
+        draft = tmp / "26-06-30-models-digest.md"
+        run(["render_report.py", str(raw_ctx), "--out", str(draft)], env)
+        d = run(["upload_digest.py", "--digest", str(draft)], env)
+        check("an unchecked draft is refused", d.returncode == 1 and "fact-checked" in d.stderr,
+              d.stderr.strip()[:120])
+        check("the refused draft was not published",
+              not (remote / "models/26-06-30-models-digest.md").exists())
+
+        blank = dict(CONTEXT)
+        blank["models"] = [{**m, "summary": ""} for m in CONTEXT["models"]]
+        blank_ctx = tmp / "blank.json"
+        blank_ctx.write_text(json.dumps(blank))
+        unfinished = tmp / "26-05-31-models-digest.md"
+        run(["render_report.py", str(blank_ctx), "--out", str(unfinished)], env)
+        t = run(["upload_digest.py", "--digest", str(unfinished)], env)
+        check("a digest with a missing paragraph is refused",
+              t.returncode == 1 and "no paragraph" in t.stderr, t.stderr.strip()[:120])
 
     print()
     if failures:

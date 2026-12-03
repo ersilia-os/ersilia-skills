@@ -17,6 +17,10 @@ render unless every continent and every axis is claimed, so a partial sweep cann
 a complete report. Pass --allow-incomplete-sweep to override; the report is then stamped
 with a visible warning.
 
+Every event must also carry a ``fact_check`` stamp from SKILL.md Step 6b (the independent
+re-read against the official page). The script refuses to render without one; pass
+--skip-fact-check to override, which stamps the header with a warning.
+
 Prints the output path to stdout.
 """
 
@@ -284,9 +288,37 @@ def sweep_gaps(continents_searched, axes_searched):
     return missing_c, missing_a
 
 
+FACT_CHECK_VERDICTS = ("confirmed", "corrected", "unverifiable")
+
+
+def fact_check_problems(events):
+    """Return ``(unchecked, inconsistent)``: messages for events whose stamp is missing or
+    malformed, and for events stamped ``unverifiable`` that still claim ``verified``.
+
+    SKILL.md Step 6b re-reads every event against its official page with an agent that did
+    not find it. On 2026-12-03 that re-read changed 17 of 25 events that Step 3 had
+    already marked verified, so it is enforced here rather than trusted to prose.
+    """
+    unchecked, inconsistent = [], []
+    for event in events:
+        name = event.get("name") or "<unnamed>"
+        stamp = event.get("fact_check")
+        if not isinstance(stamp, dict) or not parse_date(stamp.get("date")):
+            unchecked.append(f"{name}: no fact_check stamp with a date")
+            continue
+        verdict = stamp.get("verdict")
+        if verdict not in FACT_CHECK_VERDICTS:
+            unchecked.append(f"{name}: fact_check verdict {verdict!r} is not one of "
+                             + ", ".join(FACT_CHECK_VERDICTS))
+        elif verdict == "unverifiable" and event.get("verified", True):
+            inconsistent.append(f"{name}: fact_check says unverifiable but verified is true "
+                                "(set verified: false so it renders with †)")
+    return unchecked, inconsistent
+
+
 def render(events, focus, date_from, date_to, swept, today=None, group_by="theme",
            continents_searched=None, connectors=None, axes_searched=None,
-           incomplete_sweep=None):
+           incomplete_sweep=None, unchecked=None):
     lines = []
     # Title mirrors the sibling digests' `# Ersilia X Digest — <date>` form. The focus
     # moves into the Scope line: it is a run parameter, not part of the digest's identity.
@@ -326,6 +358,10 @@ def render(events, focus, date_from, date_to, swept, today=None, group_by="theme
         # partial sweep must never be mistaken for a complete one.
         header_lines.append("**⚠️ Incomplete sweep — rendered with "
                             "`--allow-incomplete-sweep`:** " + incomplete_sweep)
+    if unchecked:
+        header_lines.append(f"**⚠️ Not fact-checked — rendered with "
+                            f"`--skip-fact-check`:** {unchecked} of {n} event"
+                            f"{'s' if n != 1 else ''} not re-read against the official page")
     header_lines.append(MARKER_LEGEND)
     lines.extend(line + "  " for line in header_lines[:-1])
     lines.append(header_lines[-1])
@@ -557,6 +593,10 @@ def main(argv=None):
                         help="render even though some continents/axes were not queried. "
                              "Use only when a sweep genuinely could not be completed; the "
                              "report is stamped with a visible incomplete-sweep warning.")
+    parser.add_argument("--skip-fact-check", dest="skip_fact_check", action="store_true",
+                        help="render even though some events carry no fact_check stamp "
+                             "(SKILL.md Step 6b). The report is stamped with a visible "
+                             "warning; never publish it without saying why.")
     args = parser.parse_args(argv)
 
     # Every continent and every axis is a FLOOR, enforced here rather than trusted to
@@ -604,12 +644,36 @@ def main(argv=None):
                   "run filter_and_sort.py first", file=sys.stderr)
             sys.exit(1)
 
+    # Step 6b's independent re-read, enforced like the sweep floors above: a report whose
+    # events were never re-read against their official pages must not pass for one that was.
+    unchecked, inconsistent = fact_check_problems(events)
+    # A checked-and-unverifiable event that still claims `verified` would render without
+    # its †. That is a data error, not a skipped check, so --skip-fact-check never covers it.
+    if inconsistent:
+        print("ERROR: fact_check and verified disagree — refusing to render.", file=sys.stderr)
+        for problem in inconsistent:
+            print(f"  - {problem}", file=sys.stderr)
+        sys.exit(1)
+    if unchecked:
+        if not args.skip_fact_check:
+            print("ERROR: events not fact-checked — refusing to render "
+                  "(SKILL.md Step 6b).", file=sys.stderr)
+            for problem in unchecked:
+                print(f"  - {problem}", file=sys.stderr)
+            print("Run the fact-check, apply its corrections to the pool, stamp each event "
+                  "and re-run filter_and_sort.py. To render anyway, pass --skip-fact-check; "
+                  "the report will carry a visible warning.", file=sys.stderr)
+            sys.exit(1)
+        warn(f"rendering {len(unchecked)} event(s) WITHOUT a valid fact_check stamp "
+             "(--skip-fact-check)")
+
     markdown = render(events, args.focus, args.date_from, args.date_to, args.swept,
                       today=args.today or args.date_from, group_by=args.group_by,
                       continents_searched=args.continents_searched,
                       axes_searched=args.axes_searched,
                       connectors=args.connectors,
-                      incomplete_sweep=incomplete_note if args.allow_incomplete else None)
+                      incomplete_sweep=incomplete_note if args.allow_incomplete else None,
+                      unchecked=len(unchecked) if unchecked else None)
     with open(args.outfile, "w", encoding="utf-8") as handle:
         handle.write(markdown)
     print(args.outfile)
