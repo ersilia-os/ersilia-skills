@@ -74,7 +74,7 @@ def resolve_one(entry):
         "doi": doi,
         "doi_url": f"https://doi.org/{doi}" if doi else None,
         "raw_publication_field": entry.get("Publication"),
-        "title": (crossref or {}).get("title", [None])[0]
+        "title": ((crossref or {}).get("title") or [None])[0]
         or (openalex or {}).get("title"),
         "journal": ((crossref or {}).get("container-title") or [None])[0],
         "year": entry.get("Publication Year"),

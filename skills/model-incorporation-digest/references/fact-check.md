@@ -51,7 +51,8 @@ Where to find the sources:
 
 1. Group the month's models, about four per checker. A month of one model is one checker.
 2. Launch one **fresh general-purpose agent per group, in parallel**, with the brief below.
-   Not a fork: it would inherit the run's own reading of the sources.
+   Not a fork: it would inherit the run's own reading of the sources. The brief caps each
+   checker at 6 `WebSearch` calls, because the session shares about 200.
 3. Apply corrections to the **context JSON**, never to the rendered markdown, then stamp
    each record:
 
@@ -67,7 +68,9 @@ Where to find the sources:
 
 ## The checker brief
 
-Give it verbatim, with the context path and the identifiers filled in.
+Give it verbatim, with the three placeholders filled in: `<CONTEXT PATH>`, `<IDS>`, and
+`<SKILL DIR>`, the absolute path of this skill's folder in the checkout running it (the
+folder holding `SKILL.md`).
 
 ```text
 You are fact-checking rows of Ersilia's monthly model-incorporation digest before it is
@@ -76,8 +79,8 @@ row asserts: the `summary` paragraph, the byline (first author in `credit.author
 `credit.lead_institutions`), the venue (`publication.journal`, `publication.year`), the
 title, and the links (`publication.doi_url`, `model.source_code`).
 
-Also read /home/tiago/ersilia/ersilia-skills/skills/model-incorporation-digest/references/fact-check.md
-("What gets checked" and "Where to find the sources") and attribution-rules.md beside it.
+Also read <SKILL DIR>/references/fact-check.md ("What gets checked" and "Where to find
+the sources") and <SKILL DIR>/references/attribution-rules.md.
 
 For EACH model:
 1. Before reading the summary, read the sources: the paper (DOI page, or <id>.pdf in the
@@ -94,7 +97,8 @@ For EACH model:
 Report, per model: a verdict (CORRECT / ERRORS / UNVERIFIABLE), and for each wrong,
 unsupported or unverifiable claim: what the row says, what the source says (quote it
 briefly), and where. Keep correct claims to a single "all other claims confirmed" line.
-Never infer a fact no source states.
+Never infer a fact no source states. Hard cap: 6 WebSearch calls in total; prefer the
+Drive PDF, gh and the DOI page, which need none.
 ```
 
 The brief lists claims to check, not conclusions to confirm. Do not add "we think X is

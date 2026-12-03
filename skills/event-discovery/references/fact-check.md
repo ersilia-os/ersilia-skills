@@ -74,7 +74,7 @@ For EACH event:
    links to registration, fees, important-dates and programme pages: fees and deadlines
    are usually there, not on the landing page.
 2. Then compare against the draft entry, field by field: name, start_date, end_date,
-   location, format, cost, bursary, deadlines, and every factual claim inside
+   location, country, format, cost, bursary, deadlines, and every factual claim inside
    `why_ersilia` (speakers, organisers, topics, tracks, numbers, "free", "first", "no X
    track", etc.). A negative claim ("no drug-discovery track") needs the programme page,
    not the landing page.

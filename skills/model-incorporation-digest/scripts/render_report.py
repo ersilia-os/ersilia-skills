@@ -267,9 +267,8 @@ def render(context, prepared_on):
             # A model whose Publication is its own code repository has no paper at all —
             # the LazySim similarity models of October 2026 point at ersilia-os/lazy-sim.
             # Calling that a preprint, or linking it twice as Paper and Code, misstates it.
-            no_paper = (
-                not publication.get("doi")
-                and publication.get("raw_publication_field") == model.get("source_code")
+            no_paper = not publication.get("doi") and same_url(
+                publication.get("raw_publication_field"), model.get("source_code")
             )
             venue = " ".join(
                 " ".join(str(part).split())
@@ -320,13 +319,39 @@ def public_filename(context):
     return f"{year % 100:02d}-{month:02d}-{last_day:02d}-models-digest.md"
 
 
+def same_url(a, b):
+    """True when ``a`` and ``b`` are both set and point at the same place.
+
+    Compared loosely: scheme, ``www.``, case, a trailing ``/`` and a ``.git`` suffix are
+    ignored, because metadata written by hand varies in exactly those ways. Two missing
+    values are not "the same URL" — a record with neither field is not thereby a code repo.
+    """
+    def norm(url):
+        url = str(url or "").strip().lower()
+        url = re.sub(r"^[a-z]+://", "", url)
+        url = re.sub(r"^www\.", "", url)
+        url = url.rstrip("/")
+        return url[:-4] if url.endswith(".git") else url
+
+    return bool(norm(a)) and norm(a) == norm(b)
+
+
+def stamp_date_ok(value):
+    """True when ``value`` is a real ISO date (``2026-02-30`` is not)."""
+    try:
+        date.fromisoformat(str(value))
+    except ValueError:
+        return False
+    return True
+
+
 def fact_check_problems(records):
     """Return one message per model whose Step 3a stamp is missing or malformed."""
     problems = []
     for record in records:
         ident = record.get("identifier", "<unknown>")
         stamp = record.get("fact_check")
-        if not isinstance(stamp, dict) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(stamp.get("date", ""))):
+        if not isinstance(stamp, dict) or not stamp_date_ok(stamp.get("date")):
             problems.append(f"{ident}: no fact_check stamp with a date")
         elif stamp.get("verdict") not in FACT_CHECK_VERDICTS:
             problems.append(f"{ident}: fact_check verdict {stamp.get('verdict')!r} is not one of "

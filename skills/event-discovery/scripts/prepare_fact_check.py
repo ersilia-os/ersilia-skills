@@ -11,20 +11,28 @@ The checker never sees the sweep agent's notes or the orchestrator's reasoning, 
 claims. That is the point of the step: an independent re-read, not a second opinion from
 the same context.
 
+Batch files left in ``--out-dir`` by an earlier run are deleted first, so a stale batch
+can never send a checker to last month's events.
+
 Usage:
     python prepare_fact_check.py --in /tmp/events_clean.json --out-dir /tmp/factcheck \
         [--batch-size 6]
 """
 
 import argparse
+import glob
 import json
 import os
 import sys
 
 from _common import read_json
 
-CLAIM_FIELDS = ("name", "start_date", "end_date", "location", "url", "format", "cost",
-                "bursary", "deadlines", "why_ersilia", "verified", "shared_by")
+# `country` is a claim too: it decides the continent section the event is filed under.
+# `deadline` is the legacy flat field filter_and_sort still reads. `verified` and
+# `shared_by` stay out: they are the sweep's own verdicts, and a checker that sees
+# "verified: true" has been told what to conclude.
+CLAIM_FIELDS = ("name", "start_date", "end_date", "location", "country", "url", "format",
+                "cost", "bursary", "deadlines", "deadline", "why_ersilia")
 
 
 def batches(events, size):
@@ -57,6 +65,8 @@ def main(argv=None):
         print("ERROR: input JSON must be an array of event objects", file=sys.stderr)
         return 1
     os.makedirs(args.out_dir, exist_ok=True)
+    for stale in glob.glob(os.path.join(args.out_dir, "factcheck_batch*.json")):
+        os.remove(stale)
 
     claims = [{k: e.get(k) for k in CLAIM_FIELDS if k in e} for e in events]
     paths = []

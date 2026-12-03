@@ -585,8 +585,9 @@ python scripts/prepare_fact_check.py --in /tmp/events_clean.json --out-dir /tmp/
 
 **Enforced:** `render_report.py` refuses to render any event without a dated stamp, or one
 stamped `unverifiable` that still claims `verified: true`. `--skip-fact-check` renders
-anyway with a ⚠️ line in the header; use it only when the checkers genuinely could not run,
-and say why at Step 7a.
+unstamped events anyway with a ⚠️ line in the header; use it only when the checkers
+genuinely could not run, and say why at Step 7a. It never overrides the second check, which
+is a data error rather than a skipped step.
 
 The checkers run on the cleaned set, not the pool, because only what is about to be
 published needs checking, and after the ledger the cleaned set is the small one.
@@ -697,6 +698,11 @@ put cut events in the ledger.** The ledger would only hide that one edition, and
 edition would come back unjudged. Leaving cut events out of the ledger means the next
 sweep meets them again, Step 4 has to drop them by rule, and the fixture checks that it
 did.
+
+**So a cut is applied to the data, not the report.** Delete the event from
+`/tmp/events_pool.json`, re-run Step 6, and re-render. Step 8 records everything in
+`/tmp/events_clean.json` as published, so an event removed only from the rendered markdown
+would still be ledgered, and the next sweep would hide it instead of testing the cut rule.
 
 If the user declines, keep the local file and stop. Do not partially publish —
 never run Step 8 without Step 9, or the report goes live silently.
