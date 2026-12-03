@@ -1,11 +1,8 @@
 # Training data: eos633t (moler-enamine-blocks)
 
 This folder records the data this model was trained on, or why there is none.
-It was generated from Ersilia's training-data collection (5 October 2026).
-Values are copied from the collection tables. Nothing was re-standardised,
-re-split or re-binarised; SMILES are as published upstream.
-
-The licence below is the licence of the DATA, not of the model code.
+Nothing was re-standardised, re-split or re-binarised; SMILES are as published
+upstream. The licence below is the licence of the DATA, not of the model code.
 
 Task: Sampling / Generation
 
@@ -20,7 +17,7 @@ Task: Sampling / Generation
 - Licence of the data: `CC-BY-SA-3.0`
 - Where it was read: https://chembl.gitbook.io/chembl-interface-documentation/about
 - Basis: `database-terms` (terms of use of the source database)
-- Stored here: no (storable? yes: the GuacaMol training set is a single downloadable SMILES file of 1.27M molecules, under 5M rows)
+- Stored here: no (yes: the GuacaMol training set is a single downloadable SMILES file of 1.27M molecules, under 5M rows)
 - Why: The model loads a MoLeR VAE checkpoint (checkpoints/MODEL_DIR) via molecule-generation's load_model_from_directory and uses its encoder/decoder; the upstream microsoft/molecule-generation README distributes exactly one default-hyperparameter checkpoint and documents GuacaMol-format data with those row counts. GuacaMol's own README states the training set is standardised ChEMBL, so ChEMBL's CC-BY-SA-3.0 propagates.
 - Confidence: medium
 
@@ -46,3 +43,9 @@ Task: Sampling / Generation
 Per-file source and licence trail: `manifest.csv`.
 
 All dependencies: `provenance.csv`.
+
+## Approvals
+
+| step | decision | by | date |
+|---|---|---|---|
+| bucket | public (moved from the private bucket: the fragments are already public in model/checkpoints/) | GemmaTuron | 2026-12-03 |

@@ -13,8 +13,9 @@ included** (several are under non-commercial or proprietary terms), so
 | `eos24ci` | Representation, deterministic: one `none` dependency |
 | `eos19dk` | Representation, public corpus recorded as a pointer only |
 | `eos2rd8` | Representation, two dependencies: one pointer, one small file stored |
-| `eos633t` | Sampling, proprietary Enamine fragments stored: `access.json` says `fit` is private, but the files were uploaded to the public bucket (also public in its checkpoints); to be reconciled |
+| `eos633t` | Sampling, proprietary Enamine fragments stored; already public in its checkpoints, so `fit` is public (`proprietary_already_public`) |
 
 These records were built from the October 2026 collection, before approvals were recorded,
-so their READMEs have no "Approvals" section and say "generated from Ersilia's
-training-data collection". A record built by the skill has both.
+so their READMEs have no "Approvals" section (eos633t records only its later bucket
+decision) and say "generated from Ersilia's training-data collection". A record built by
+the skill has both.

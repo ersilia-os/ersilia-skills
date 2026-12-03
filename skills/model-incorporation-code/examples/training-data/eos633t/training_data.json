@@ -39,5 +39,15 @@
       "file_source": "https://eosvc-models-public.s3.eu-central-1.amazonaws.com/eos633t/model/checkpoints/fragments_from_enamine.smi",
       "file_notes": "Enamine building blocks shipped as fragments_from_enamine.smi (254,517); differs from eos9taz's file of the same name"
     }
+  ],
+  "proprietary_already_public": "model/checkpoints/fragments_from_enamine.smi (same 254,517 SMILES, in the public GitHub repo)",
+  "approvals": [
+    {
+      "gate": "bucket",
+      "decision": "public",
+      "by": "GemmaTuron",
+      "date": "2026-12-03",
+      "note": "moved from the private bucket: the fragments are already public in model/checkpoints/"
+    }
   ]
 }

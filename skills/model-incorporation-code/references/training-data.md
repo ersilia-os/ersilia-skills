@@ -5,8 +5,7 @@ Every Hub model keeps a record of the data it was trained on in
 data is and under which licence, or why there is none. It never depends on a Drive folder.
 
 All 218 models of the October 2026 collection have this folder since 30 November 2026.
-The examples in `examples/training-data/` come from it. Ready models incorporated after it
-were backfilled on 1–3 December 2026.
+The examples in `examples/training-data/` come from it.
 
 ## Contents of the folder
 
@@ -96,7 +95,7 @@ Licence fields, on every manifest and provenance row:
   stored: record a pointer only.
 - Chemical Checker signatures stay `NOASSERTION`.
 
-### Rulings to keep (Gemma, December 2026 backfill)
+### Rulings to keep (Gemma, December 2026)
 
 - Ersilia's compiled reference library (1M) is `CC-BY-SA-3.0 AND CC-BY-4.0 AND
   CC-BY-NC-4.0` (ChEMBL, ChEBI, DrugBank); unresolved sources go in the notes.
@@ -235,8 +234,8 @@ The top-level `status` of `training_data.json` is shown in the README. Use one o
    researching them again, and check the two records agree.
 2. **The model repo:** `model/checkpoints/` (a training-set copy may sit there, for
    example an applicability-domain reference; compare it with the source and note whether
-   inference needs it), `model/framework/`, `README.md`, `metadata.yml`. For an existing
-   model, `fit/` lives in eosvc, not git: fetch it
+   inference needs it), `model/framework/`, `README.md`, `metadata.yml`. For a refit,
+   `fit/` lives in eosvc, not git: fetch it
    (`aws s3 sync s3://<bucket>/<id>/model/framework/fit/ <dir> --exclude 'training_data/*'`).
 3. **The upstream code repository:** list the whole tree (`gh api
    repos/<owner>/<repo>/git/trees/HEAD?recursive=1`), never a truncated listing. Training

@@ -582,40 +582,15 @@ the eosvc block to `.gitignore` when they are missing, and keeps any existing `f
 End the phase with a short summary for the user: files and rows, licence and basis, bucket,
 and any flag (NC, ND, proprietary, `NOASSERTION`, weak basis) for the PR's review notes.
 
-### Existing model (backfill or refit)
+### Refit of a model already in the Hub
 
-The same steps work on a model already in the Hub, for example one incorporated after the
-October 2026 collection, or one refitted on new data.
+Every Hub model already has `fit/training_data/`. When a model is refitted on new data:
 
 1. `gh repo clone ersilia-os/<id> <dir> -- --depth 1`. Do not change code, checkpoints or
-   `metadata.yml`.
-2. Run Steps 1–5 on the clone. For a refit, `fit/training_data/` already exists in eosvc
-   and the upload script stops: explain this to the user. Replacing stored objects needs an
-   explicit decision by the user, and the old objects are never deleted by this skill.
-3. Commit only `access.json` and `.gitignore`, if they changed. **Ask before pushing.**
-   Propose the procedure approved for the October 2026 backfill: one commit to `main` with
-   `[skip ci]` in its message, so no workflow runs and no version changes. Use this message,
-   with the second line naming what the dry run's `git:` line reported:
-
-   ```
-   Store training data in eosvc fit/training_data [skip ci]
-
-   Storage-only change: adds fit to access.json and the eosvc block to .gitignore.
-   ```
-
-   Variants of the second line: `adds the eosvc lock entry to .gitignore; access.json
-   already has fit.` or `adds the eosvc block to .gitignore; access.json already has fit.`
-   Check there is no new Actions run (`gh run list -R ersilia-os/<id> -L 2`) after the
-   push.
-
-An older model may have no `access.json` at all, and a `fit/` that holds only the template
-placeholders: both are normal, and the upload creates what is missing.
-
-**Several models at once.** When the user asks for a batch, research and draft every
-record first (build, check and dry run, nothing uploaded), record the gates as proposed,
-then show one summary table and ask the gate questions per model in as few prompts as
-possible. Replace the proposed approvals with the answers, then upload and commit each
-model.
+   `metadata.yml` beyond the refit itself.
+2. Run Steps 1–5 on the clone. `fit/training_data/` already exists in eosvc, so the upload
+   script stops: explain this to the user. Replacing stored objects needs an explicit
+   decision by the user, and the old objects are never deleted by this skill.
 
 Some repos keep the `fit/` skeleton in git with `model/framework/fit/**` and `!`
 exceptions in `.gitignore`. The upload script leaves those lines alone; never add
