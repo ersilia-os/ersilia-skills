@@ -1,0 +1,59 @@
+{
+  "eos_id": "eos42ez",
+  "slug": "antibiotics-ai-cytotox",
+  "task": "Annotation",
+  "subtask": "Activity prediction",
+  "status": "extracted",
+  "status_reason": "",
+  "data_source": "Wong et al. cytotoxicity screens in HepG2, HSkMC and IMR-90, Nature 2023 (90% cell-viability cut-off)",
+  "source_url": [
+    "felixjwong/antibioticsai/final_checkpoints/datasets.xlsx"
+  ],
+  "deposit_doi": "",
+  "ml_task": "classification",
+  "threshold": "",
+  "caveat": "",
+  "licence": {
+    "data_license": "MIT",
+    "data_license_source": "https://github.com/felixjwong/antibioticsai/blob/main/LICENSE",
+    "data_license_basis": "repo-license"
+  },
+  "endpoints": {
+    "cytotoxicity_hepg2": {
+      "source": "felixjwong/antibioticsai/final_checkpoints/datasets.xlsx",
+      "source_note": "see upstream repo",
+      "notes": "one of 3 cytotoxicity cell lines",
+      "label_type": "binary",
+      "n_unlabelled_excluded": "0",
+      "n_sentinel_dropped": "0",
+      "n_duplicates_dropped": "0",
+      "data_license": "MIT",
+      "data_license_source": "https://github.com/felixjwong/antibioticsai/blob/main/LICENSE",
+      "data_license_basis": "repo-license"
+    },
+    "cytotoxicity_hskmc": {
+      "source": "felixjwong/antibioticsai/final_checkpoints/datasets.xlsx",
+      "source_note": "see upstream repo",
+      "notes": "one of 3 cytotoxicity cell lines",
+      "label_type": "binary",
+      "n_unlabelled_excluded": "0",
+      "n_sentinel_dropped": "0",
+      "n_duplicates_dropped": "0",
+      "data_license": "MIT",
+      "data_license_source": "https://github.com/felixjwong/antibioticsai/blob/main/LICENSE",
+      "data_license_basis": "repo-license"
+    },
+    "cytotoxicity_imr90": {
+      "source": "felixjwong/antibioticsai/final_checkpoints/datasets.xlsx",
+      "source_note": "see upstream repo",
+      "notes": "one of 3 cytotoxicity cell lines",
+      "label_type": "binary",
+      "n_unlabelled_excluded": "0",
+      "n_sentinel_dropped": "0",
+      "n_duplicates_dropped": "0",
+      "data_license": "MIT",
+      "data_license_source": "https://github.com/felixjwong/antibioticsai/blob/main/LICENSE",
+      "data_license_basis": "repo-license"
+    }
+  }
+}

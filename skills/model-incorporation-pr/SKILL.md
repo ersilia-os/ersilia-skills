@@ -115,10 +115,12 @@ conda run -n ersilia python <skill-dir>/scripts/check_metadata.py "$PWD"
 ```
 
 ```bash
-# 4. storage: checkpoints in git unless a file is 100 MiB or more; a populated fit/ always on eosvc
+# 4. storage: checkpoints in git unless a file is 100 MiB or more; fit/ always on eosvc
 find model/checkpoints -type f -size +104857599c
 find model/framework/fit -type f ! -name .gitkeep ! -path model/framework/fit/README.md
-cat access.json 2>/dev/null       # names only the folders on eosvc; absent when nothing is on eosvc
+cat access.json                   # names the folders on eosvc; always has "fit"
+python <skill-dir>/../model-incorporation-code/scripts/check_training_data.py "$PWD"   # must print "ok"
+# (if fit/training_data/ is not local: conda run -n eosvc eosvc download --path fit/training_data)
 git ls-files ':(attr:filter=lfs)'   # must print nothing: no Git LFS
 grep -n -E 'from_pretrained|hf_hub_download|snapshot_download|gdown|wget|curl|urlretrieve|urlopen|requests\.get|torch\.hub|load_state_dict_from_url|pooch|get_file' model/framework/code -r   # each hit: is it a run-time weight download?
 # for each folder on eosvc (skip if none), S3 must match local:
@@ -137,12 +139,13 @@ git ls-files -o -m --exclude-standard | xargs -r -d '\n' du -k 2>/dev/null | sor
 `model/checkpoints/` with a file listed by the first `find` must be gitignored and on eosvc as a
 whole; without one it must be in git and must not be on S3, because CI downloads the S3 copy
 over the git one. `model/framework/fit/` with anything listed by the second `find` must be on
-eosvc. No file may be tracked by Git LFS, and the model must not download weights at run time
+eosvc. `model/framework/fit/training_data/` must exist and pass the check; its `bucket=` must
+match `access.json` `fit`, and its flags go into the PR body. No file may be tracked by Git LFS, and the model must not download weights at run time
 (`from_pretrained` on a local `model/checkpoints/` path is fine). If any of this is not the case,
 stop and say which. Rule: [Checkpoints and storage](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template#checkpoints-and-storage).
 
-The status must list only intended files. Stage `model/checkpoints/` when it is in git, and
-`model/framework/fit/` only when it holds just the template skeleton. Never stage `.eosvc/`, `*-test.json`, `__pycache__/`, `.env`, `.config`,
+The status must list only intended files. Stage `model/checkpoints/` when it is in git. Never
+stage anything under `model/framework/fit/` other than the template skeleton. Never stage `.eosvc/`, `*-test.json`, `__pycache__/`, `.env`, `.config`,
 a gitignored folder, a file of 100 MiB or more, or a file in the megabytes outside those two
 folders. A `mock.txt` or `.gitattributes` left by an older template must show as deleted.
 
@@ -187,7 +190,7 @@ Write the message to a file and commit with `-F`:
 Incorporate <Title> (<id>)
 
 <One sentence on what the model returns.>
-Checkpoints: <in git / on S3 via eosvc, a file is 100 MiB or more>; fit/: <template skeleton / on S3 via eosvc>. Shallow test: <result>.
+Checkpoints: <in git / on S3 via eosvc, a file is 100 MiB or more>; fit/: on S3 via eosvc (<public/private>). Shallow test: <result>.
 Reproduction: <ran / not run, and why>. Optimization: <ran / not run, and why>.
 
 Refs ersilia-os/ersilia#<n>
@@ -235,13 +238,15 @@ Refs ersilia-os/ersilia#<n>
 
 ### Checks run
 - `ersilia test --shallow`: <result>
-- Checkpoints and training data: <checkpoints in git / on S3 via eosvc (a file is 100 MiB or more); fit/ skeleton only / on S3 via eosvc; S3 and local match>
+- Checkpoints: <in git / on S3 via eosvc (a file is 100 MiB or more); S3 and local match>
+- Training data: <n files and rows / no data, and why>; data licence <licence> (basis <basis>); fit/ in the <public/private> bucket
 - Reproduction: <ran, with the headline numbers / not run, and why>
 - Optimization: <ran, with the size change / not run, and why>
 
 ### Review notes
 <Anything non-obvious: a deliberate departure from the paper, a Variable output, a licence
-flag. Omit the heading if there is nothing.>
+flag. Always list training-data flags here: non-commercial, no-derivatives, proprietary,
+`NOASSERTION`, or a licence resting on a repo LICENSE. Omit the heading if there is nothing.>
 ```
 
 ```bash

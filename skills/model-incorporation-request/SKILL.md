@@ -74,6 +74,10 @@ They are still worth raising before the user confirms, because they are cheapest
 - non-commercial — quote the terms, since they bind everyone who runs the model.
 - checkpoints on different terms from the code — check the README or model card for a separate
   licence on the weights, and say so.
+- training data on different terms from the code. The licence above is the code licence; the
+  data has its own, traced later in `/model-incorporation-code` (Phase 7). If the paper or repo
+  already shows the data is non-commercial, no-derivatives or proprietary, say so now: it
+  decides whether the training data can be stored in the public bucket.
 
 ### 1c. Fetch the valid tag and license lists
 

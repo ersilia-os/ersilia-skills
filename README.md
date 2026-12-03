@@ -35,7 +35,7 @@ Several of these skills are designed to be chained together as part of a larger 
 |------|-------|
 | model-incorporation-request | Opens a model request issue on `ersilia-os/ersilia`. |
 | model-incorporation-metadata | Fills in `metadata.yml` from the paper and source repo. |
-| model-incorporation-code | Wires the model code into the Ersilia template. |
+| model-incorporation-code | Wires the model code into the Ersilia template, and records the training data and its data licence in `fit/training_data/` (eosvc), asking the user to approve each finding. Also backfills the record for models already in the Hub. |
 | model-incorporation-reproduce | Verifies model outcomes/performance matches the original work. |
 | model-incorporation-pr | Commits a finished model incorporation and opens the pull request to `ersilia-os/<model_id>`. Asks for approval before pushing, reports the PR checks and merges once authorized. |
 | model-incorporation-release | Last step of the incorporation pipeline. After the model's PR is merged into ersilia-os/eosXXXX, it follows the workflows until the model is released and closes the request. |

@@ -1,0 +1,3 @@
+eos_id,slug,endpoint,coverage_status,has_file,file,n_rows,coverage_reason
+eos12x7,spacial-score-complexity,sps_score,no_training_set,no,,,"spatial score, a deterministic formula"
+eos12x7,spacial-score-complexity,nsps_score,no_training_set,no,,,"spatial score, a deterministic formula"

@@ -18,9 +18,11 @@
         ├── examples/
         │   ├── run_input.csv
         │   └── run_output.csv
-        └── fit/            # training code (eosvc once populated) — populated only when checkpoints are not
-            ├── README.md   #   publicly available and retraining is needed
-            ├── data/       # training data or download scripts
+        └── fit/            # always on eosvc (fit/training_data/ is always populated)
+            ├── README.md   # template skeleton, kept in git
+            ├── training_data/  # training set + data licence record, every model
+            │                   #   (see training-data.md)
+            ├── data/       # retraining inputs or download scripts (only when retraining)
             ├── results/    # output checkpoints from training (copy to model/checkpoints/)
             └── src/        # training scripts copied from the source repo
 ```
@@ -160,13 +162,15 @@ commands:
 
 `model/checkpoints/` is committed to git if every file is under 100 MiB (104,857,600 bytes).
 If any file is 100 MiB or larger, the whole folder is gitignored and persisted with eosvc.
-`model/framework/fit/`, once it holds training code or data, always goes to eosvc. From the
-model repo root:
+`model/framework/fit/`, once it holds training code or data, always goes to eosvc. Every
+model has `fit/training_data/` (see `training-data.md`), so every model names `fit` in
+`access.json`. From the model repo root:
 
 ```bash
 find model/checkpoints -type f -size +104857599c      # no output: checkpoints in git
 conda run -n eosvc eosvc upload --path checkpoints    # only for a folder on eosvc
-conda run -n eosvc eosvc upload --path fit            # whenever fit/ is populated
+python <skill-dir>/scripts/upload_training_data.py . --bucket public   # guarded; see SKILL.md Phase 7
+conda run -n eosvc eosvc upload --path fit/src        # training code, when there is any
 ```
 
 A folder on eosvc is named in `access.json`, which also sets public or private, and listed

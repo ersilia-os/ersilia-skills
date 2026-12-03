@@ -26,6 +26,7 @@ These mirror the constraints `ersilia-model-test` operates under. Respect them e
 - `model/framework/run.sh` — the run harness
 - `model/framework/examples/run_output.csv` — the reference output. `ersilia test` only checks its column names, never its values: its consistency checks compare the current code with itself (two runs, or Ersilia vs bash), so a fix that changes every output still passes. This skill compares the values itself (Steps 0 and 4b)
 - `model/checkpoints/` — the trained model weights
+- `model/framework/fit/` — training code and the training-data record (`fit/training_data/`, on eosvc). If the fix is a refit on new data, the record must change too: hand off to `/model-incorporation-code` (Phase 7, "Existing model")
 - Any directory structure — never delete, move, or rename folders
 
 **You may edit only these files:**
