@@ -64,6 +64,7 @@ window and filter rules that run *after* the pool is written.
 | International Electronic Conference on Antibiotics (ECA 2027) | Virtual | 2027-06-23 | review call — MDPI / Sciforum | Cut at the 2026-11-02 review. |
 | Biosecurity and Infectious Diseases (Keystone Symposia J2-2028) | Hanoi, Vietnam | 2027-09-20 | review call — viral / biosecurity | Cut at the 2026-11-02 review. In an LMIC, so it tests that 🌍 does not rescue an off-mission topic. |
 | CUGH Lima 2027 | Lima, Peru | 2027-02-25 | review call — global-health consortium, no drug discovery | Cut at the 2026-11-02 review. |
+| 21st EFMC Short Course on Medicinal Chemistry | Oegstgeest, Netherlands | 2027-04-11 | review call — wet-lab med-chem short course | Cut at the 2026-12-03 review. |
 
 ## Must never become an event
 

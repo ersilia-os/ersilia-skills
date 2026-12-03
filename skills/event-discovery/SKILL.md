@@ -61,7 +61,8 @@ dates, deadlines, or venues** — verify each against its official page or drop 
 
 ## Reference files
 
-Read all four before starting (`recall-fixture.md` is a fifth, consumed at Step 6a):
+Read all four before starting (`recall-fixture.md` is consumed at Step 6a and
+`fact-check.md` at Step 6b):
 
 - `references/event-sources.md` — where to look per event type, how to query, **and
   the event JSON schema** you must produce. Read before any search.
@@ -73,6 +74,8 @@ Read all four before starting (`recall-fixture.md` is a fifth, consumed at Step 
 - `references/recall-fixture.md` — events the sweep must keep finding, graded at Step 6a.
   **Do not read this before sweeping**: knowing the answers would bias the sweep toward
   them, and the fixture would then only ever confirm itself.
+- `references/fact-check.md` — the independent re-read of every event at Step 6b: why it
+  exists, the checker brief, and the stamp the renderer requires. Read it at Step 6b.
 
 ---
 
@@ -129,6 +132,9 @@ priority-4 test, are not repeated here.
 - **Academic global-health consortium meetings with no drug-discovery content.** These
   are partnership or leadership gatherings such as CUGH, especially once their abstract
   call has closed. *(2026-11-02: CUGH Lima 2027.)*
+- **Wet-lab medicinal-chemistry short courses** with no computational content, such as the
+  EFMC short courses. They train bench workflows Ersilia does not run. *(2026-12-03: 21st
+  EFMC Short Course, Direct-to-Biology.)*
 
 **Kept — do not over-apply the cuts:**
 
@@ -136,6 +142,11 @@ priority-4 test, are not repeated here.
   `Low` / `watch`. *(2026-11-02: Bio-IT World 2027, SLAS Europe 2027.)*
 - **AI-in-biology conferences with no drug-discovery track** stay at `Low`, when they are
   reachable. *(2026-11-02: ISCB UK 2027.)*
+- **Spanish society congresses on infectious disease or biotech** stay at `Low` / `watch` on
+  Spanish reachability, even when clinical or partnering-led. *(2026-12-03: SEIMC 2027,
+  BIOSPAIN 2027.)*
+- **Flagship microbiology meetings with AMR content** stay at `Low` / `watch`.
+  *(2026-12-03: ASM Microbe 2027.)*
 - **Barcelona life-science ecosystem weeks** stay on Spanish reachability, under the
   priority-4 test. *(2026-11-02: Barcelona Health Innovation Week 2027.)*
 
@@ -548,6 +559,38 @@ existing. A check that fails on legitimate misses is one people learn to bypass.
   entry with the next edition of that series or another event exercising the same lever.
   Left alone, the fixture becomes a list of false alarms.
 
+### Step 6b — Fact-check every event (independent re-read)
+
+**Every event that will appear in the report is re-read against its official page by a
+fresh agent that did not find it.** Step 3's verification is done by whoever ran the
+sweep, and that agent writes the prose while it searches. On 2026-12-03 every event had
+passed Step 3, and an independent re-read still changed 17 of 25: claims in
+`why_ersilia` that no page made ("no drug-discovery track" where there was one), fees and
+deadlines left `Unknown` that the organiser publishes, a wrong abstract deadline, an end
+date taken from an aggregator, and support offers that had already closed.
+`references/fact-check.md` has the full list, the checker brief and the procedure.
+
+```bash
+python scripts/prepare_fact_check.py --in /tmp/events_clean.json --out-dir /tmp/factcheck
+```
+
+1. Launch one **fresh general-purpose agent per batch, in parallel**, with the brief in
+   `references/fact-check.md`, verbatim. Not a fork: it would inherit the sweep's
+   assumptions. Cap each at 8 `WebSearch` calls.
+2. Apply every correction to **`/tmp/events_pool.json`**, never to the rendered report,
+   and give each event its `fact_check` stamp (`confirmed` / `corrected` /
+   `unverifiable`). An unsupported claim is removed or softened, not kept because it is
+   probably true. An `unverifiable` event gets `verified: false`.
+3. Re-run Step 6 (and 6a) so `/tmp/events_clean.json` carries the fixes.
+
+**Enforced:** `render_report.py` refuses to render any event without a dated stamp, or one
+stamped `unverifiable` that still claims `verified: true`. `--skip-fact-check` renders
+anyway with a ⚠️ line in the header; use it only when the checkers genuinely could not run,
+and say why at Step 7a.
+
+The checkers run on the cleaned set, not the pool, because only what is about to be
+published needs checking, and after the ledger the cleaned set is the small one.
+
 ### Step 7 — Render the report (script) + summarise
 
 ```bash
@@ -622,7 +665,7 @@ Step 9 posts to a team channel. Neither can be cleanly retracted — the Slack M
 available here has **no edit-message tool**, so a wrong number in the alert
 cannot be corrected in place, only superseded by a later report.
 
-Three things are the user's call at this gate, not the skill's:
+These are the user's call at this gate, not the skill's:
 
 - **A run with zero new events.** Publish an empty report as a "nothing new this
   month" signal, or skip this cycle. There is no automatic rule — ask.
@@ -632,6 +675,9 @@ Three things are the user's call at this gate, not the skill's:
 - **The recall-fixture result** (Step 6a): the found/missed count, each missed entry with
   the lever that should have caught it, and any row flagged as expired. A miss is not a
   reason to withhold the report — it is a reason to look at that axis before the next run.
+- **The fact-check result** (Step 6b): how many events were confirmed, corrected and left
+  unverifiable, and every correction that changes what a reader would do — a deadline, a
+  fee, a closed bursary, a claim removed. Minor wording fixes can be counted, not listed.
 - **Every human-sourced link that did not become an event.** List them in the
   in-chat summary — never in the published report — in two groups:
   - **Leads** — organisation or programme pages with no specific convening found
