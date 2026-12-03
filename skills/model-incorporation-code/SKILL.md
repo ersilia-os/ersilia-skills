@@ -494,20 +494,26 @@ them with the `ersilia` conda environment or any Python 3.11+; RDKit is optional
 
 ### Step 1 — Find the data
 
-Search, in this order: the template and source repos (data files, `fit/`, training scripts,
-README), the paper (data availability, supplementary files) and the deposits it names
-(Zenodo, figshare, GitHub releases). For Representation and Sampling models, list each data
-dependency with its `data_role` instead (see the reference).
+Search in the order the reference gives ("Where to look"): Hub records of shared
+components, the template repo and its checkpoints, the full upstream tree, the deposits,
+the paper source, the model bundle. Then confirm that this data trained the shipped
+weights ("Confirm which data trained the shipped weights"). For Representation and
+Sampling models, list each data dependency with its `data_role` instead (see the
+reference).
 
 **Gate 1 — Data.** Show what you found: dataset, where it is (URL, path, DOI, release),
-number of molecules, and which file the model was trained on. Or say that you found nothing
-and where you looked. Options:
+number of molecules, which file the model was trained on, and how you confirmed it
+(hashes, checkpoint shapes, vocabulary). Name any test set you found, and any copy of the
+training set in `model/checkpoints/`. Or say that you found nothing and where you looked.
+Options:
 
 - **Use this** (store it, or for a public corpus, record a pointer)
 - **Another source**: the user gives a path or URL
 - **No data available**: a README only; offer the statuses that fit (`unreleased`,
   `confidential`, `no_training_set`…) and ask for the reason
 - **Pointer only**: record it in `provenance.csv` but store nothing
+- **Rebuild it** from published rules and public data, only when the authors describe
+  the build exactly; not the default
 
 ### Step 2 — Map outputs to files (Annotation only)
 
@@ -543,7 +549,10 @@ python <skill-dir>/scripts/check_training_data.py <template-repo-path>
 
 The builder computes row and positive counts from the files and writes `manifest.csv`,
 `coverage.csv` or `provenance.csv`, and `README.md`. It writes nothing if an output column
-is unexplained. Fix every error the check reports.
+is unexplained. Fix every error the check reports. Run the builder again after each later
+gate so the README shows every approval: it reuses the RDKit counts of files that did not
+change, so a rebuild takes seconds even for millions of SMILES. Before the first upload, an
+`access.json` without `fit` is only a flag: the upload adds the key.
 
 **Gate 4 — Bucket.** Propose public or private, following the rule in the reference: private
 only for stored proprietary data or confidential partner data. Give the reason, and say if
@@ -556,8 +565,9 @@ changes it. A choice against the rule goes into the README as a note.
 python <skill-dir>/scripts/upload_training_data.py <template-repo-path> --bucket <public|private> --dry-run
 ```
 
-**Gate 5 — Upload.** Show the dry-run output: number of files, size, bucket, and the
-`access.json` and `.gitignore` changes. Upload only on a yes:
+**Gate 5 — Upload.** Show the dry-run output: number of files, size, bucket, the exact
+lines it adds to `.gitignore`, the `access.json` change, and its `git:` line (what will
+need a commit). Quote those lines; do not describe them from memory. Upload only on a yes:
 
 ```bash
 python <skill-dir>/scripts/upload_training_data.py <template-repo-path> --bucket <public|private>
@@ -584,8 +594,28 @@ October 2026 collection, or one refitted on new data.
    explicit decision by the user, and the old objects are never deleted by this skill.
 3. Commit only `access.json` and `.gitignore`, if they changed. **Ask before pushing.**
    Propose the procedure approved for the October 2026 backfill: one commit to `main` with
-   `[skip ci]` in its message, so no workflow runs and no version changes. Check there is
-   no new Actions run (`gh run list -R ersilia-os/<id> -L 2`) after the push.
+   `[skip ci]` in its message, so no workflow runs and no version changes. Use this message,
+   with the second line naming what the dry run's `git:` line reported:
+
+   ```
+   Store training data in eosvc fit/training_data [skip ci]
+
+   Storage-only change: adds fit to access.json and the eosvc block to .gitignore.
+   ```
+
+   Variants of the second line: `adds the eosvc lock entry to .gitignore; access.json
+   already has fit.` or `adds the eosvc block to .gitignore; access.json already has fit.`
+   Check there is no new Actions run (`gh run list -R ersilia-os/<id> -L 2`) after the
+   push.
+
+An older model may have no `access.json` at all, and a `fit/` that holds only the template
+placeholders: both are normal, and the upload creates what is missing.
+
+**Several models at once.** When the user asks for a batch, research and draft every
+record first (build, check and dry run, nothing uploaded), record the gates as proposed,
+then show one summary table and ask the gate questions per model in as few prompts as
+possible. Replace the proposed approvals with the answers, then upload and commit each
+model.
 
 Some repos keep the `fit/` skeleton in git with `model/framework/fit/**` and `!`
 exceptions in `.gitignore`. The upload script leaves those lines alone; never add
