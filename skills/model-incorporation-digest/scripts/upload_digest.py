@@ -319,6 +319,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     content_bytes = local.read_bytes()
+    # An unfinished digest must never reach the public site. render_report.py marks one
+    # visibly — a TODO for a missing paragraph, a DRAFT banner for a skipped fact-check —
+    # and exits non-zero, but an exit code is easy to miss and a file is easy to upload.
+    text = content_bytes.decode("utf-8", errors="replace")
+    for marker, why in (("DRAFT — not fact-checked", "it has not been fact-checked (Step 3a)"),
+                        ("TODO — no `summary`", "a model has no paragraph")):
+        if marker in text:
+            warn(f"refusing to upload {local.name}: {why}")
+            return 1
     remote_path = f"{args.remote_dir.strip('/')}/{local.name}"
     commit_message = args.message or f"Add {local.name} (model incorporation digest)"
 

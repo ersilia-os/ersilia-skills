@@ -17,6 +17,11 @@ runs the skill after reading the abstract; a model without one renders a visible
 the script exits non-zero. That keeps the split honest — the script never writes prose
 about a model, and an unfinished report cannot pass as a finished one.
 
+Each record must also carry a ``"fact_check"`` stamp from SKILL.md Step 3a — the paragraph
+and byline re-read against the paper and the incorporation PR by an agent that did not
+write them. Without one the digest renders under a DRAFT banner and the script exits
+non-zero; upload_digest.py refuses a file with that banner.
+
 Standard library only, and no clock unless --date is omitted.
 """
 
@@ -34,6 +39,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import read_json, warn  # noqa: E402
 
 TODO = "**TODO — no `summary` written for this model.**"
+
+# Printed at the top of a digest whose models have not all been through Step 3a, the
+# independent re-read of every paragraph against its sources. upload_digest.py refuses any
+# file that carries it, so an unchecked draft can be looked at but never published.
+UNCHECKED_BANNER = "**DRAFT — not fact-checked (Step 3a). Do not publish.**"
+FACT_CHECK_VERDICTS = ("confirmed", "corrected", "unverifiable")
 
 # The Hub's task families, in the order the digest presents them. `Task` is the category
 # over `Subtask`: Annotation covers activity and property prediction, Representation covers
@@ -309,6 +320,20 @@ def public_filename(context):
     return f"{year % 100:02d}-{month:02d}-{last_day:02d}-models-digest.md"
 
 
+def fact_check_problems(records):
+    """Return one message per model whose Step 3a stamp is missing or malformed."""
+    problems = []
+    for record in records:
+        ident = record.get("identifier", "<unknown>")
+        stamp = record.get("fact_check")
+        if not isinstance(stamp, dict) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(stamp.get("date", ""))):
+            problems.append(f"{ident}: no fact_check stamp with a date")
+        elif stamp.get("verdict") not in FACT_CHECK_VERDICTS:
+            problems.append(f"{ident}: fact_check verdict {stamp.get('verdict')!r} is not one of "
+                            + ", ".join(FACT_CHECK_VERDICTS))
+    return problems
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("context", help="month context JSON from fetch_month_models.py")
@@ -327,6 +352,10 @@ def main(argv=None):
     context = read_json(args.context)
     prepared = args.date or date.today().isoformat()
     body = render(context, prepared)
+    unchecked = fact_check_problems(context.get("models", []))
+    if unchecked:
+        title, _, rest = body.partition("\n")
+        body = f"{title}\n\n{UNCHECKED_BANNER}\n{rest}"
 
     missing = [r["identifier"] for r in context.get("models", []) if not (r.get("summary") or "").strip()]
     Path(args.out).write_text(body + "\n", encoding="utf-8")
@@ -339,8 +368,11 @@ def main(argv=None):
 
     if missing:
         warn(f"no summary written for: {', '.join(missing)} — the report has TODO markers")
-        return 1
-    return 0
+    for problem in unchecked:
+        warn(f"not fact-checked: {problem}")
+    if unchecked:
+        warn("the digest carries a DRAFT banner — run Step 3a, stamp each model, re-render")
+    return 1 if missing or unchecked else 0
 
 
 if __name__ == "__main__":

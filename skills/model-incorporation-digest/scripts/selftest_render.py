@@ -50,6 +50,7 @@ def model(identifier, task, subtask, *, title=None, licence="MIT", summary="A fi
             "lead_institutions": institutions if institutions is not None else ["Somewhere"],
         },
         "summary": summary,
+        "fact_check": {"date": "2026-09-01", "verdict": "confirmed"},
     }
 
 
@@ -153,6 +154,25 @@ def main():
         r3 = render(bad, tmp / "bad.md")
         check("a missing summary exits non-zero", r3.returncode != 0, f"rc={r3.returncode}")
         check("a missing summary leaves a visible TODO", "TODO" in (tmp / "bad.md").read_text())
+
+        # --- the guard against an unchecked digest (Step 3a) -----------------
+        raw = dict(CONTEXT)
+        raw["models"] = [{k: v for k, v in m.items() if k != "fact_check"}
+                         for m in CONTEXT["models"]]
+        unchecked = tmp / "unchecked.json"
+        unchecked.write_text(json.dumps(raw))
+        r5 = render(unchecked, tmp / "unchecked.md")
+        draft = (tmp / "unchecked.md").read_text()
+        check("an unchecked digest exits non-zero", r5.returncode != 0, f"rc={r5.returncode}")
+        check("an unchecked digest carries the DRAFT banner", "DRAFT — not fact-checked" in draft)
+        check("a checked digest carries no banner", "DRAFT" not in text)
+        bogus = dict(CONTEXT)
+        bogus["models"] = [{**m, "fact_check": {"date": "2026-09-01", "verdict": "looks fine"}}
+                           for m in CONTEXT["models"]]
+        bogus_path = tmp / "bogus.json"
+        bogus_path.write_text(json.dumps(bogus))
+        r6 = render(bogus_path, tmp / "bogus.md")
+        check("an unknown verdict is not a stamp", r6.returncode != 0, f"rc={r6.returncode}")
 
         # --- an empty month is a valid digest -------------------------------
         empty = dict(CONTEXT)

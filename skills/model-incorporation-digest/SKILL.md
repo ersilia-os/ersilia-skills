@@ -47,6 +47,8 @@ governs how — in particular the verb discipline, the honesty rules, the handli
   publishing)
 - **`references/slack-alert-template.md`** — the notification posted after a successful
   publish, and what it may and may not say
+- **`references/fact-check.md`** — the independent re-read of every row at Step 3a: what
+  it checks, where the sources are, and the checker brief
 
 ---
 
@@ -110,6 +112,22 @@ paragraphs are read by people who want to know what the model does. The same goe
 affiliation you had to correct off the paper because OpenAlex resolved it wrongly: fix it
 in the context JSON so the byline is right, and say so when you present, not in the prose.
 
+## Step 3a — Fact-check every model (independent re-read)
+
+**Every row is re-read against its sources by a fresh agent that did not write it.** The
+author of a paragraph checks it against the same sources it wrote from, which catches
+typos, not misreadings. On 2026-12-03 the run misread `eos9bll`'s benchmark from the paper
+alone, because the incorporation PR held the reproduction table that settled it.
+
+Follow `references/fact-check.md`: one fresh general-purpose agent per four or so models,
+in parallel, with the brief there verbatim (not a fork, which would inherit the run's
+reading). Apply corrections to the **context JSON** and give every record a
+`fact_check` stamp (`confirmed` / `corrected` / `unverifiable`).
+
+**Enforced:** while any record lacks a stamp, `render_report.py` puts a DRAFT banner on the
+digest and exits non-zero, and `upload_digest.py` refuses to publish a file with that
+banner (or with a missing-paragraph TODO).
+
 ## Step 4 — Render
 
 ```bash
@@ -117,8 +135,9 @@ python scripts/render_report.py /tmp/2026-08-context.json \
     --out reports/2026-08-digest.md
 ```
 
-`render_report.py` exits non-zero while any `summary` is missing. Fix the context and
-re-render rather than hand-editing the output, which the next render would overwrite.
+`render_report.py` exits non-zero while any `summary` is missing or any record lacks its
+Step 3a stamp. Fix the context and re-render rather than hand-editing the output, which the
+next render would overwrite.
 
 ## Step 5 — Publish, if the user asked for it
 
@@ -165,8 +184,9 @@ python scripts/selftest_render.py
 ```
 
 It covers `--public` naming the file without changing the document, the task grouping and
-ordering, the licence rule, the byline and institution forms, the Hub total, and the two
-guards: a missing summary must exit non-zero, and an empty month must render cleanly. Run it after touching
+ordering, the licence rule, the byline and institution forms, the Hub total, and the
+guards: a missing summary or a missing fact-check stamp must exit non-zero (the second with a
+DRAFT banner), and an empty month must render cleanly. Run it after touching
 `render_report.py`.
 
 **To check the publish path without publishing** — it needs no network, credentials or
@@ -178,7 +198,7 @@ python scripts/selftest_publish.py
 
 It drives the whole sequence: the render, the staleness guard, a first upload, the
 refusal to overwrite, `--force`, the README index and its ordering, and the refusal of a
-non-canonical filename. Run it after touching either script.
+non-canonical filename or an unchecked draft. Run it after touching either script.
 
 **Post the Slack alert, and only after a successful upload.** Render
 `references/slack-alert-template.md` and post it once:
@@ -218,7 +238,9 @@ Show the user:
 1. The month's headline numbers — how many models, by task
 2. The digest path
 3. Any model whose authors did not resolve, and what you need from them
-4. If published, the Pages URL — the remote is canonical, not the local file — and
+4. The fact-check result (Step 3a): how many rows were confirmed, corrected or left
+   unverifiable, and each correction that changed a claim
+5. If published, the Pages URL — the remote is canonical, not the local file — and
    whether the Slack alert went out
 
 ## What not to do
