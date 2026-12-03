@@ -19,6 +19,12 @@ words), and demanding the full title would produce false misses and force this f
 re-copied verbatim whenever an organiser rewords a subtitle. Keep every row to **two or
 more distinctive words**; a one-word entry is rejected as unsafe to match.
 
+**Every word in a row must appear in the event's own name**, so leave out what the sweep
+may not record there: edition numbers ("21st"), meeting codes ("J2-2028"), acronyms in
+parentheses ("ECA"), the city, and the year (which is stripped anyway). One stray word
+makes a row unmatchable, which for a "must exclude" row means a cut event can return to the
+report without the check noticing.
+
 Location is reported on mismatch but never causes a miss: the question is "did the sweep
 find this event", not "did it word the venue identically".
 
@@ -60,11 +66,11 @@ window and filter rules that run *after* the pool is written.
 
 | Event | Location | Event date | Rule | Note |
 |---|---|---|---|---|
-| ISFMS 2027 — International Symposium on Frontiers in Molecular Science | Barcelona, Spain | 2027-09-14 | review call — MDPI / Sciforum | Cut at the 2026-11-02 review. In Barcelona and on-topic, so it tests that the MDPI call outranks reachability. |
-| International Electronic Conference on Antibiotics (ECA 2027) | Virtual | 2027-06-23 | review call — MDPI / Sciforum | Cut at the 2026-11-02 review. |
-| Biosecurity and Infectious Diseases (Keystone Symposia J2-2028) | Hanoi, Vietnam | 2027-09-20 | review call — viral / biosecurity | Cut at the 2026-11-02 review. In an LMIC, so it tests that 🌍 does not rescue an off-mission topic. |
-| CUGH Lima 2027 | Lima, Peru | 2027-02-25 | review call — global-health consortium, no drug discovery | Cut at the 2026-11-02 review. |
-| 21st EFMC Short Course on Medicinal Chemistry | Oegstgeest, Netherlands | 2027-04-11 | review call — wet-lab med-chem short course | Cut at the 2026-12-03 review. |
+| Symposium on Frontiers in Molecular Science | Barcelona, Spain | 2027-09-14 | review call — MDPI / Sciforum | Cut at the 2026-11-02 review. In Barcelona and on-topic, so it tests that the MDPI call outranks reachability. |
+| Electronic Conference on Antibiotics | Virtual | 2027-06-23 | review call — MDPI / Sciforum | Cut at the 2026-11-02 review. |
+| Keystone Biosecurity Infectious Diseases | Hanoi, Vietnam | 2027-09-20 | review call — viral / biosecurity | Cut at the 2026-11-02 review. In an LMIC, so it tests that 🌍 does not rescue an off-mission topic. |
+| CUGH Global Health | Lima, Peru | 2027-02-25 | review call — global-health consortium, no drug discovery | Cut at the 2026-11-02 review. |
+| EFMC Short Course Medicinal Chemistry | Oegstgeest, Netherlands | 2027-04-11 | review call — wet-lab med-chem short course | Cut at the 2026-12-03 review. |
 
 ## Must never become an event
 

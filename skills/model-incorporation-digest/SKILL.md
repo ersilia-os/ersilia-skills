@@ -126,7 +126,8 @@ reading). Apply corrections to the **context JSON** and give every record a
 
 **Enforced:** while any record lacks a stamp, `render_report.py` puts a DRAFT banner on the
 digest and exits non-zero, and `upload_digest.py` refuses to publish a file with that
-banner (or with a missing-paragraph TODO).
+banner (or with a missing-paragraph TODO). A row stamped `unverifiable` renders with † and
+a footnote, so it can be published but never reads as confirmed.
 
 ## Step 4 — Render
 

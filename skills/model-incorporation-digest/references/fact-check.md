@@ -63,7 +63,8 @@ Where to find the sources:
    `verdict` is `confirmed`, `corrected` or `unverifiable`. `note` is for the reviewer and
    never renders. An unsupported claim is removed or softened, not kept because it is
    probably true. An `unverifiable` stamp means a source could not be read; say which at
-   Step 6.
+   Step 6. The row then renders with † and a footnote saying its claims are unconfirmed,
+   as the event digest does, so it never reads as a checked one.
 4. Re-render. Report the result at Step 6.
 
 ## The checker brief

@@ -45,6 +45,16 @@ TODO = "**TODO — no `summary` written for this model.**"
 # file that carries it, so an unchecked draft can be looked at but never published.
 UNCHECKED_BANNER = "**DRAFT — not fact-checked (Step 3a). Do not publish.**"
 FACT_CHECK_VERDICTS = ("confirmed", "corrected", "unverifiable")
+UNVERIFIABLE_FOOTNOTE = (
+    "† Not every claim in this row could be checked against the paper and the "
+    "incorporation record. Treat it as unconfirmed."
+)
+
+
+def is_unverifiable(record):
+    """True when Step 3a stamped ``record`` unverifiable."""
+    stamp = record.get("fact_check")
+    return isinstance(stamp, dict) and stamp.get("verdict") == "unverifiable"
 
 # The Hub's task families, in the order the digest presents them. `Task` is the category
 # over `Subtask`: Annotation covers activity and property prediction, Representation covers
@@ -247,6 +257,7 @@ def render(context, prepared_on):
         return "\n".join(lines)
 
     # ---- one table per task category ----
+    unverifiable_rows = False
     lines.append("## The models")
     lines.append("")
     for task, records in task_groups(models):
@@ -292,6 +303,11 @@ def render(context, prepared_on):
             author = "<br>".join(who)
 
             what = cell(record.get("summary")) or TODO
+            # A row that Step 3a could not confirm must not read as a checked one. The
+            # event digest flags the same case with † and a footnote; so does this one.
+            if is_unverifiable(record):
+                what = f"{what} †"
+                unverifiable_rows = True
 
             # Fall back to whatever Publication holds. A record with no DOI — eos5mnx's
             # OpenReview URL — otherwise published with a Code link and no paper at all,
@@ -303,6 +319,10 @@ def render(context, prepared_on):
             joined = "<br>".join(links) or "—"
 
             lines.append(f"| {first} | {tag} | {author} | {what} | {joined} |")
+        lines.append("")
+
+    if unverifiable_rows:
+        lines.append(UNVERIFIABLE_FOOTNOTE)
         lines.append("")
 
     return "\n".join(lines)

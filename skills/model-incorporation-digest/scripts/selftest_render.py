@@ -174,6 +174,21 @@ def main():
         check("an unchecked digest exits non-zero", r5.returncode != 0, f"rc={r5.returncode}")
         check("an unchecked digest carries the DRAFT banner", "DRAFT — not fact-checked" in draft)
         check("a checked digest carries no banner", "DRAFT" not in text)
+        check("a fully confirmed digest carries no † footnote", "†" not in text)
+        doubtful = dict(CONTEXT)
+        doubtful["models"] = [dict(m) for m in CONTEXT["models"]]
+        doubtful["models"][0] = {**doubtful["models"][0],
+                                 "fact_check": {"date": "2026-09-01", "verdict": "unverifiable"}}
+        doubtful_path = tmp / "doubtful.json"
+        doubtful_path.write_text(json.dumps(doubtful))
+        r8 = render(doubtful_path, tmp / "doubtful.md")
+        flagged = (tmp / "doubtful.md").read_text()
+        flagged_row = next(ln for ln in flagged.splitlines() if "eosSAMP" in ln)
+        check("an unverifiable stamp still renders", r8.returncode == 0, r8.stderr.strip())
+        check("an unverifiable row carries †", "†" in flagged_row, flagged_row)
+        check("only the unverifiable row carries †",
+              sum("†" in ln for ln in flagged.splitlines() if ln.startswith("| [")) == 1)
+        check("the † is explained in a footnote", "† Not every claim" in flagged)
         bogus = dict(CONTEXT)
         bogus["models"] = [{**m, "fact_check": {"date": "2026-09-01", "verdict": "looks fine"}}
                            for m in CONTEXT["models"]]
