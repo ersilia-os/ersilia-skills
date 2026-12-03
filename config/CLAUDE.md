@@ -178,7 +178,7 @@ Two GUIs exist for non-experts. Do **not** use them unless strictly necessary. T
 ### GitHub best practices
 
 - Use branches and PRs. Do not commit to `main` or `master`.
-- Use semantic versioning.
+- Use semantic versioning; read the [rules for models and packages](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/developer-docs/semantic-versioning) before choosing a major, minor or patch bump.
 - Use succinct and informative commit messages.
 - Open, monitor and make suggestions for issues.
 - Keep `README` files up to date.
