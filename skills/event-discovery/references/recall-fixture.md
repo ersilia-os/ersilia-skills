@@ -56,8 +56,9 @@ appeared.
 | AI4DD — AI for Drug Discovery (NeurIPS 2026 workshop) | Sydney, Australia | 2026-12-11 | ML methods axis | Only Oceania entry, and the proof the rewritten ML-methods hint finds workshops rather than arXiv papers. |
 | Barcelona Health Innovation Week 2027 | Barcelona, Spain | 2027-02-15 | Spain axis · Biocat row | Replaced MozFest 2026 on 2026-11-02: the same lever, a priority-4-only event kept on Spanish reachability, and confirmed as a keep at review. |
 | ECTMIH 2027 — European Congress on Tropical Medicine and International Health | Barcelona, Spain | 2027-10-25 | Spain axis · FESTMIH / ISGlobal rows | The top pick of 2026-11-02, found by two independent slices. Was a must-exclude while it sat beyond the window. |
-| EMBO Workshop — mycobacterial infections | Paris, France | 2026-09-14 | TB axis · EMBO row | Recovered from the archived #networking backfill; TB, in Europe, with a live deadline. |
-| AI4Sci 2026 (2nd International Conference on AI for Science) | Mainz, Germany | 2026-10-05 | Pass A AI4Sci row | Recovered from the backfill; guards the AI-for-science row. |
+| Tuberculosis Basic Science Addressing Clinical Needs | London, United Kingdom | 2027-03-01 | TB axis · Keystone row | Replaced the 2026 EMBO mycobacterial-infections workshop on 2026-12-03, as the TB-in-Europe test; found by the pathogen slice. |
+| Mechanisms of drug resistance and tolerance | Heidelberg, Germany | 2027-03-09 | EMBO row · AMR axis | Replaced the same EMBO workshop's other lever on 2026-12-03: no EMBO TB meeting was announced for 2027. |
+| Digital chemistry discovery Faraday Discussion | Edinburgh, United Kingdom | 2027-09-08 | ML methods axis · open-deadlines axis | Replaced AI4Sci 2026 on 2026-12-03 (no 2027 edition announced yet); found by two slices, with an abstract deadline months ahead. |
 
 ## Must exclude — and the rule that should exclude it
 
