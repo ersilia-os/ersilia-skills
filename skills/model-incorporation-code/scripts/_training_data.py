@@ -108,11 +108,26 @@ COVERAGE_STATUS = {
     "missing": "should exist and does not",
 }
 
+# Top-level ``status`` of training_data.json, shown in the README. Unknown values are
+# flagged, not refused.
+RECORD_STATUS = {
+    "extracted": "training data stored here",
+    "partial": "some outputs or dependencies stored, others recorded without a file",
+    "pointers_only": "public data recorded as pointers; nothing stored",
+    "no_training_set": "rule-based or deterministic; nothing was fitted",
+    "unreleased": "fitted on data the authors never published",
+    "confidential": "the data owner withholds it",
+    "shape_mismatch": "the model's task is not one value per molecule",
+}
+
 DATA_ROLES = {
     "none": "nothing fitted; a deterministic calculation or string conversion",
     "self-supervised-pretraining": "learned from an unlabelled molecule corpus",
     "supervised-pretraining": "learned from labelled data",
-    "reference-set": "library a projection, imputer or landmark set was fitted on",
+    "reference-set": (
+        "library a projection, imputer or landmark set was fitted on, or tables of "
+        "statistics shipped with the model (valences, vocabularies)"
+    ),
     "search-library": "database queried at run time",
     "generative-training": "corpus a generator learned from",
     "fragment-library": "fragment or building-block library the model draws from",

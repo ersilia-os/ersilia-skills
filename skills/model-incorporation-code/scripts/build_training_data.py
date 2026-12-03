@@ -28,6 +28,7 @@ from _training_data import (
     MANIFEST_ANNOTATION,
     MANIFEST_REPRESENTATION,
     PROVENANCE,
+    RECORD_STATUS,
     SPEC,
     bases,
     data_files,
@@ -68,8 +69,29 @@ def count(path: Path) -> tuple[int, int, set[str]]:
     return n, pos, values
 
 
-def unparseable(path: Path) -> str:
+def previous_counts(folder: Path) -> dict[str, tuple[str, str]]:
+    """``n_rows`` and ``n_unparseable_smiles`` of files the last build already counted.
+
+    Only files older than ``manifest.csv`` qualify, so a changed file is parsed again.
+    Rebuilding after a new approval then takes seconds instead of re-parsing millions of
+    SMILES.
+    """
+    man = folder / "manifest.csv"
+    if not man.exists():
+        return {}
+    built = man.stat().st_mtime
+    out = {}
+    for r in read(man):
+        p = folder / Path(r.get("file", "")).name
+        if p.exists() and p.stat().st_mtime <= built and r.get("n_unparseable_smiles"):
+            out[p.name] = (r.get("n_rows", ""), r["n_unparseable_smiles"])
+    return out
+
+
+def unparseable(path: Path, n_rows: int, cache: dict[str, tuple[str, str]]) -> str:
     """Count SMILES RDKit cannot parse; blank if RDKit is not installed."""
+    if cache.get(path.name, ("", ""))[0] == str(n_rows):
+        return cache[path.name][1]
     try:
         from rdkit import Chem, RDLogger
     except ImportError:
@@ -79,6 +101,16 @@ def unparseable(path: Path) -> str:
         return str(
             sum(1 for r in csv.DictReader(f) if Chem.MolFromSmiles(r["smiles"]) is None)
         )
+
+
+def status_lines(spec: dict) -> list[str]:
+    status = spec.get("status", "")
+    out = ["## Status", "", f"- Status: `{status}`"]
+    if status in RECORD_STATUS:
+        out[-1] += f" ({RECORD_STATUS[status]})"
+    if spec.get("status_reason"):
+        out.append(f"- Reason: {spec['status_reason']}")
+    return out
 
 
 def label_type(values: set[str]) -> str:
@@ -140,6 +172,7 @@ def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
     lic = spec.get("licence", {})
     eps = spec.get("endpoints", {})
     files = {p.stem: p for p in data_files(folder)}
+    cache = previous_counts(folder)
     problems = [f"{n}.csv is not an output column" for n in files if n not in columns]
     manifest, coverage = [], []
     for col in columns:
@@ -153,7 +186,7 @@ def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
                 "file": f"{m}/{stem}.csv",
                 "n_rows": n,
                 "label_type": e.get("label_type") or label_type(values),
-                "n_unparseable_smiles": unparseable(files[stem]),
+                "n_unparseable_smiles": unparseable(files[stem], n, cache),
                 "source": e.get("source", spec.get("source", "")),
                 "deposit_doi": spec.get("deposit_doi", ""),
                 "source_note": e.get("source_note", ""),
@@ -204,10 +237,7 @@ def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
         write(folder / "manifest.csv", manifest, MANIFEST_ANNOTATION)
     write(folder / "coverage.csv", coverage, COVERAGE)
 
-    out = [f"# Training data: {m} ({slug})", "", *HEADER]
-    out += ["## Status", "", f"- Status: `{spec.get('status', '')}`"]
-    if spec.get("status_reason"):
-        out.append(f"- Reason: {spec['status_reason']}")
+    out = [f"# Training data: {m} ({slug})", "", *HEADER, *status_lines(spec)]
     out += [f"- Task: {spec.get('task', 'Annotation')} / {spec.get('subtask', '')}", ""]
     urls = spec.get("source_url") or []
     if spec.get("data_source") or urls or spec.get("deposit_doi"):
@@ -270,6 +300,7 @@ def build_representation(folder: Path, spec: dict) -> list[str]:
     if not deps:
         return [f"{SPEC}: Representation/Sampling needs at least one dependency"]
     files = {p.name: p for p in data_files(folder)}
+    cache = previous_counts(folder)
     prov, manifest, problems = [], [], []
     for d in deps:
         row = {k: d.get(k, "") for k in PROVENANCE}
@@ -295,7 +326,11 @@ def build_representation(folder: Path, spec: dict) -> list[str]:
                     "n_rows": n,
                     "n_positives": pos if "value" in content else "",
                     "content": content,
-                    "n_unparseable_smiles": unparseable(files[name]),
+                    "n_unparseable_smiles": (
+                        unparseable(files[name], n, cache)
+                        if "smiles" in content.split(",")
+                        else ""
+                    ),
                     "data_role": d.get("data_role", ""),
                     "dataset": d.get("dataset", ""),
                     "source": d.get("file_source") or d.get("source_url", ""),
@@ -319,7 +354,11 @@ def build_representation(folder: Path, spec: dict) -> list[str]:
     write(folder / "provenance.csv", prov, PROVENANCE)
 
     out = [f"# Training data: {m} ({slug})", "", *HEADER]
-    out += [f"Task: {spec.get('task', '')} / {spec.get('subtask', '')}", ""]
+    if spec.get("status"):
+        out += status_lines(spec)
+        out += [f"- Task: {spec.get('task', '')} / {spec.get('subtask', '')}", ""]
+    else:
+        out += [f"Task: {spec.get('task', '')} / {spec.get('subtask', '')}", ""]
     out += ["## Data dependencies", ""]
     for i, r in enumerate(prov, 1):
         out += [
@@ -366,6 +405,8 @@ def build_representation(folder: Path, spec: dict) -> list[str]:
             )
         out += ["", "Per-file source and licence trail: `manifest.csv`.", ""]
     out += ["All dependencies: `provenance.csv`.", ""]
+    if spec.get("caveat"):
+        out += ["## Caveats", "", spec["caveat"], ""]
     out += approvals(spec)
     (folder / "README.md").write_text("\n".join(out))
     return []

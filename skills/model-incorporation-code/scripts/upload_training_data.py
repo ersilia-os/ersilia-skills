@@ -8,7 +8,9 @@ Steps, from the model repo root:
 3. Add ``"fit"`` to ``access.json`` if missing (an existing value is kept), and the
    eosvc block to ``.gitignore`` if no line already ignores ``model/framework/fit``.
    Lines are compared exactly: repos that keep the fit/ skeleton with
-   ``model/framework/fit/**`` plus ``!`` exceptions are left alone.
+   ``model/framework/fit/**`` plus ``!`` exceptions are left alone. The report prints
+   every line added and says which files need a commit, so the dry run answers that
+   question before Gate 5.
 4. ``eosvc upload --path fit/training_data`` (never ``fit`` or ``.``), then check the
    number of objects in S3 equals the number of local files.
 
@@ -71,24 +73,34 @@ def new_access(repo: Path, bucket: str) -> tuple[dict, bool]:
     return {**access, "fit": bucket}, True
 
 
-def new_gitignore(repo: Path) -> tuple[str, bool]:
+def new_gitignore(repo: Path) -> tuple[str, list[str], list[str]]:
+    """New ``.gitignore`` text, the lines added, and notes on what was left alone."""
     path = repo / ".gitignore"
     before = path.read_text() if path.exists() else ""
     lines = before.splitlines()
     stripped = [ln.strip() for ln in lines]
-    add = []
+    add, added, notes = [], [], []
     if ".eosvc/" not in stripped and ".eosvc" not in stripped:
         add += [*IGNORE_BLOCK[:2], ""]
-    if not FIT_IGNORES & set(stripped):
+        added += IGNORE_BLOCK[:2]
+    fit_lines = sorted(FIT_IGNORES & set(stripped))
+    if not fit_lines:
         if "#eosvc managed" in stripped:
             lines.insert(stripped.index("#eosvc managed") + 1, IGNORE_BLOCK[4])
+            added.append(f"{IGNORE_BLOCK[4]} (under the existing #eosvc managed)")
         else:
             add += IGNORE_BLOCK[3:]
+            added += IGNORE_BLOCK[3:]
+    elif "#eosvc managed" not in stripped:
+        notes.append(
+            f"fit/ is ignored by '{fit_lines[0]}' outside a '#eosvc managed' block; "
+            "left as it is (normalise it by hand if wanted, ersilia#1967)"
+        )
     text = "\n".join(lines) + "\n" if lines else ""
     if add:
         prefix = text.rstrip("\n") + "\n\n" if text.strip() else ""
         text = prefix + "\n".join(add).rstrip("\n") + "\n"
-    return text, text != before
+    return text, added if text != before else [], notes
 
 
 def main() -> None:
@@ -120,7 +132,9 @@ def main() -> None:
         sys.exit(f"Stop: {FIT}/ already in eosvc {remote}. Nothing changed.")
 
     access, access_changed = new_access(repo, a.bucket)
-    ignore, ignore_changed = new_gitignore(repo)
+    ignore, ignore_added, ignore_notes = new_gitignore(repo)
+    ignore_changed = bool(ignore_added)
+    access_new_file = not (repo / "access.json").exists()
     files = sorted(p.name for p in folder.iterdir() if p.is_file())
     size = sum((folder / f).stat().st_size for f in files)
     print(
@@ -128,13 +142,34 @@ def main() -> None:
     )
     print(
         f"access.json fit: {access['fit']}"
-        + (" (new)" if access_changed else " (kept)")
+        + (
+            " (new file)"
+            if access_new_file
+            else " (key added)"
+            if access_changed
+            else " (kept)"
+        )
     )
     if access["fit"] != a.bucket:
         print(
             f"note: access.json already says '{access['fit']}', which wins over --bucket"
         )
-    print(".gitignore: " + ("eosvc block added" if ignore_changed else "unchanged"))
+    if ignore_added:
+        print(".gitignore: lines added:")
+        print("\n".join(f"  + {ln}" for ln in ignore_added))
+    else:
+        print(".gitignore: unchanged")
+    for n in ignore_notes:
+        print(f"note: {n}")
+    changed = [
+        n
+        for n, c in (("access.json", access_changed), (".gitignore", ignore_changed))
+        if c
+    ]
+    print(
+        "git: "
+        + (f"commit {' and '.join(changed)}" if changed else "nothing to commit")
+    )
     if a.dry_run:
         print("dry run: nothing written or uploaded")
         return

@@ -4,7 +4,9 @@ Errors (exit code 1) are things that make the record wrong or unusable: a missin
 README, a table without its columns, a file whose row count does not match the
 manifest, an output column with no coverage row, a licence claimed with no source.
 Flags are printed for the person to judge, and never fail the check: non-commercial,
-no-derivatives or proprietary data, ``NOASSERTION``, a ``repo-license`` basis.
+no-derivatives or proprietary data, ``NOASSERTION``, a ``repo-license`` basis, an
+unknown record status, and an ``access.json`` with no ``fit`` key yet (the upload adds
+it).
 
 Usage
 -----
@@ -31,6 +33,7 @@ from _training_data import (
     MANIFEST_ANNOTATION,
     MANIFEST_REPRESENTATION,
     PROVENANCE,
+    RECORD_STATUS,
     SPEC,
     TABLES,
     bases,
@@ -176,20 +179,31 @@ def check_folder(
             if stored and stored not in files:
                 errors.append(f"{where}: materialised '{stored}' not in folder")
 
+    spec: dict = {}
     spec_path = folder / SPEC
     if spec_path.exists():
         try:
-            json.loads(spec_path.read_text())
+            spec = json.loads(spec_path.read_text())
         except json.JSONDecodeError as e:
             errors.append(f"{SPEC}: not valid JSON ({e})")
+    status = spec.get("status", "")
+    if status and status not in RECORD_STATUS:
+        flags.add(f"status '{status}' is not one of {sorted(RECORD_STATUS)}")
 
     # Only stored proprietary files make the folder private. A proprietary library
-    # recorded as a pointer in provenance.csv stores nothing, so it stays public.
-    bucket = "private" if stored_proprietary else "public"
+    # recorded as a pointer in provenance.csv stores nothing, so it stays public. So
+    # does a stored proprietary file that is already public elsewhere (for example in
+    # model/checkpoints/), when training_data.json says where.
+    already_public = str(spec.get("proprietary_already_public", "")).strip()
+    bucket = "private" if stored_proprietary and not already_public else "public"
+    if stored_proprietary and already_public:
+        flags.add(
+            f"proprietary data stored publicly: already public in {already_public}"
+        )
     if access and access.exists():
         fit = json.loads(access.read_text()).get("fit")
         if fit is None:
-            errors.append("access.json: no 'fit' key (a missing key means public)")
+            flags.add("access.json has no 'fit' key yet: the upload adds it")
         elif bucket == "private" and fit != "private":
             errors.append("access.json: proprietary data but fit is not private")
         elif fit == "private" and bucket == "public":
