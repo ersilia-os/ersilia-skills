@@ -314,7 +314,10 @@ Rules (details in `references/template-structure.md`):
   with abstract latent dimensions (e.g. neural embeddings like UniMol) where
   individual dimensions have no interpretable direction. For fingerprint-based
   representations (e.g. Morgan counts), use `high` since a higher value means more of
-  that structural feature is present.
+  that structural feature is present. Standard deviations, variances and uncertainties
+  reported next to a prediction (e.g. `pka_stddev`, aleatoric and epistemic
+  uncertainty) are `high`, because a larger value means more spread. Projection
+  coordinates (e.g. PCA or t-SNE axes) are left empty.
 
   **`direction` is magnitude, not desirability.** It says nothing about what is wanted
   in a drug candidate. A cardiotoxicity score is `high` because the number rises with
