@@ -16,7 +16,7 @@ import json
 import argparse
 import pandas as pd
 from rdkit import Chem
-from rdkit.Chem import Crippen, rdMolDescriptors as rdMD
+from rdkit.Chem import Crippen, Descriptors, rdMolDescriptors as rdMD
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from drug_criteria import structural_alerts  # noqa: E402
@@ -140,7 +140,7 @@ def main():
             "struct_class": classify(mol) if mol else "",
             "motifs": "|".join(detect_motifs(mol)) if mol else "",
             "chelators": "|".join(detect_chelators(mol)) if mol else "",
-            "mw": round(rdMD.CalcExactMolWt(mol), 0) if mol else None,
+            "mw": round(Descriptors.MolWt(mol), 0) if mol else None,
             "logp": round(Crippen.MolLogP(mol), 2) if mol else None,
             "liability_cols": "|".join(flagged) or "none",
             "structural_alerts": "|".join(alerts) or "none",
