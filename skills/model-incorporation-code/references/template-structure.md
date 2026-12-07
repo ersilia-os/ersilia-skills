@@ -111,7 +111,8 @@ smi_001,string,,Generated compound index 1 using pre-trained LibInvent model
 
 Key patterns to notice:
 - Most probability outputs (0–1 scale) are `high` — a higher score means more of that property
-- Physical quantities where lower values reflect more of the property are `low` (e.g. free energy, LD50 in log(1/(mol/kg)))
+- Physical quantities where lower values reflect more of the property are `low` (e.g. hydration free energy in kcal/mol, where more negative = more solvated)
+- Negative-log ("p") scales are `high` — a higher value means more potency or toxicity (e.g. pIC50, pMIC, or LD50 in log(1/(mol/kg)), where a higher value means a smaller lethal dose and so more toxicity)
 - Fingerprint-based representation outputs use `high` — a higher value means more of that structural feature is present
 - Abstract neural embedding outputs leave `direction` empty — individual dimensions have no interpretable direction
 - Standard deviation and uncertainty outputs are `high` — a larger value means more spread (e.g. `pka_stddev` in eos2b6f, `alea` and `epis` in eos4tcc)

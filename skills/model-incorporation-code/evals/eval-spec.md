@@ -34,7 +34,7 @@ Ground truth is the real incorporated repo on GitHub.
 **Verify:**
 - [ ] `main.py` runs on 3 SMILES without error
 - [ ] `solubility` output values match ground truth `run_output.csv` within 1%
-- [ ] `run_columns.csv`: column `solubility`, type `float`, direction `low`
+- [ ] `run_columns.csv`: column `solubility`, type `float`, direction `high`
 - [ ] `ersilia_pack_utils` used in `main.py`
 - [ ] No checkpoints needed — `model/checkpoints/` left empty
 - [ ] `install.yml` has all deps pinned
