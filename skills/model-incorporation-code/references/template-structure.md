@@ -42,8 +42,8 @@ Four required columns, no extras. Write it with Python or a plain text editor wi
 
 > **`direction` is magnitude, not desirability.** A cardiotoxicity score is `high` because
 > the number rises with cardiotoxicity, even though less cardiotoxicity is preferable. The
-> vocabulary file's name (`desired_directions.txt`) and its unused `intermediate` value both
-> suggest otherwise; ignore them. A 2026 sweep corrected 51 models that had read the field
+> vocabulary file's name (`desired_directions.txt`) suggests otherwise; ignore it. The
+> accepted values are `high`, `low` or empty. A 2026 sweep corrected 51 models that had read the field
 > as desirability.
 
 ### Naming conventions by model type
