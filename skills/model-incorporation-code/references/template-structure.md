@@ -39,13 +39,13 @@ Four required columns, no extras. Write it with Python or a plain text editor wi
 |--------|-------|
 | `name` | lowercase letters and underscores only; no spaces, hyphens, or special chars |
 | `type` | exactly one of: `float`, `integer`, `string` |
-| `direction` | `high` or `low` — whether a larger value means **more of the modelled property**, never whether it is desirable. `high` means higher output values correspond to more of the modelled property. `low` means lower values correspond to more of the property. Leave **empty** for sampling outputs and for representation models with abstract latent dimensions (e.g. neural embeddings) where dimensions have no interpretable direction. For fingerprint-based representations (e.g. Morgan counts), use `high` since higher = more of that structural feature present. |
+| `direction` | `high` or `low` — whether a larger value means **more of the modelled property**, never whether it is desirable. `high` means higher output values correspond to more of the modelled property. `low` means lower values correspond to more of the property. Leave **empty** for sampling outputs and for representation models with abstract latent dimensions (e.g. neural embeddings) where dimensions have no interpretable direction. For fingerprint-based representations (e.g. Morgan counts), use `high` since higher = more of that structural feature present. Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`: a larger value means more spread. Projection coordinates (PCA, t-SNE) are left empty. |
 | `description` | one plain-English sentence; **no commas** inside the text |
 
 > **`direction` is magnitude, not desirability.** A cardiotoxicity score is `high` because
 > the number rises with cardiotoxicity, even though less cardiotoxicity is preferable. The
-> vocabulary file's name (`desired_directions.txt`) and its unused `intermediate` value both
-> suggest otherwise; ignore them. A 2026 sweep corrected 51 models that had read the field
+> vocabulary file's name (`desired_directions.txt`) suggests otherwise; ignore it. The
+> accepted values are `high`, `low` or empty. A 2026 sweep corrected 51 models that had read the field
 > as desirability.
 
 ### Naming conventions by model type
@@ -113,9 +113,12 @@ smi_001,string,,Generated compound index 1 using pre-trained LibInvent model
 
 Key patterns to notice:
 - Most probability outputs (0–1 scale) are `high` — a higher score means more of that property
-- Physical quantities where lower values reflect more of the property are `low` (e.g. free energy, LD50 in log(1/(mol/kg)))
+- Physical quantities where lower values reflect more of the property are `low` (e.g. hydration free energy in kcal/mol, where more negative = more solvated)
+- Negative-log ("p") scales are `high` — a higher value means more potency or toxicity (e.g. pIC50, pMIC, or LD50 in log(1/(mol/kg)), where a higher value means a smaller lethal dose and so more toxicity)
 - Fingerprint-based representation outputs use `high` — a higher value means more of that structural feature is present
 - Abstract neural embedding outputs leave `direction` empty — individual dimensions have no interpretable direction
+- Standard deviation and uncertainty outputs are `high` — a larger value means more spread (e.g. `pka_stddev` in eos2b6f, `alea` and `epis` in eos4tcc)
+- Projection coordinates (PCA, t-SNE) leave `direction` empty
 - Sampling outputs always leave `direction` empty
 
 ---

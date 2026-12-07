@@ -314,14 +314,16 @@ Rules (details in `references/template-structure.md`):
   with abstract latent dimensions (e.g. neural embeddings like UniMol) where
   individual dimensions have no interpretable direction. For fingerprint-based
   representations (e.g. Morgan counts), use `high` since a higher value means more of
-  that structural feature is present.
+  that structural feature is present. Standard deviations, variances and uncertainties
+  reported next to a prediction (e.g. `pka_stddev`, aleatoric and epistemic
+  uncertainty) are `high`, because a larger value means more spread. Projection
+  coordinates (e.g. PCA or t-SNE axes) are left empty.
 
   **`direction` is magnitude, not desirability.** It says nothing about what is wanted
   in a drug candidate. A cardiotoxicity score is `high` because the number rises with
-  cardiotoxicity, even though *less* cardiotoxicity is what you want. Two things push
-  readers towards the wrong reading and should be ignored: the vocabulary file is named
-  `desired_directions.txt`, and it offers `intermediate`, a value that only makes sense
-  under a desirability reading and which no model in the hub uses.
+  cardiotoxicity, even though *less* cardiotoxicity is what you want. The name of the
+  vocabulary file, `desired_directions.txt`, pushes readers towards the wrong reading;
+  ignore it. The accepted values are `high`, `low` or empty.
 
   This was applied inconsistently across the hub before a 2026 sweep corrected 51
   models: hERG blockade was `high` in four models while cardiotoxicity and
