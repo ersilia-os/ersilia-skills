@@ -39,7 +39,7 @@ Four required columns, no extras. Write it with Python or a plain text editor wi
 |--------|-------|
 | `name` | lowercase letters and underscores only; no spaces, hyphens, or special chars |
 | `type` | exactly one of: `float`, `integer`, `string` |
-| `direction` | `high` or `low` — whether a larger value means **more of the modelled property**, never whether it is desirable. `high` means higher output values correspond to more of the modelled property. `low` means lower values correspond to more of the property. Leave **empty** for sampling outputs and for representation models with abstract latent dimensions (e.g. neural embeddings) where dimensions have no interpretable direction. For fingerprint-based representations (e.g. Morgan counts), use `high` since higher = more of that structural feature present. Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`: a larger value means more spread. Projection coordinates (PCA, t-SNE) are left empty. |
+| `direction` | `high` or `low` — whether a larger value means **more of the modelled property**, never whether it is desirable. `high` means higher output values correspond to more of the modelled property. `low` means lower values correspond to more of the property. Leave **empty** for sampling outputs and for representation models with abstract latent dimensions (e.g. neural embeddings) where dimensions have no interpretable direction. For fingerprint-based representations, use `high`, whether they are counts (e.g. Morgan counts) or 0/1 bit vectors (e.g. Morgan bits, Avalon), since higher = more of that structural feature present. Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`: a larger value means more spread. Projection coordinates (PCA, t-SNE) are left empty. |
 | `description` | one plain-English sentence; **no commas** inside the text |
 
 > **`direction` is magnitude, not desirability.** A cardiotoxicity score is `high` because
@@ -115,7 +115,7 @@ Key patterns to notice:
 - Most probability outputs (0–1 scale) are `high` — a higher score means more of that property
 - Physical quantities where lower values reflect more of the property are `low` (e.g. hydration free energy in kcal/mol, where more negative = more solvated)
 - Negative-log ("p") scales are `high` — a higher value means more potency or toxicity (e.g. pIC50, pMIC, or LD50 in log(1/(mol/kg)), where a higher value means a smaller lethal dose and so more toxicity)
-- Fingerprint-based representation outputs use `high` — a higher value means more of that structural feature is present
+- Fingerprint-based representation outputs use `high`, both counts and 0/1 bit vectors — a higher value means more of that structural feature is present (`1` = present)
 - Abstract neural embedding outputs leave `direction` empty — individual dimensions have no interpretable direction
 - Standard deviation and uncertainty outputs are `high` — a larger value means more spread (e.g. `pka_stddev` in eos2b6f, `alea` and `epis` in eos4tcc)
 - Projection coordinates (PCA, t-SNE) leave `direction` empty

@@ -313,7 +313,7 @@ Rules (details in `references/template-structure.md`):
   **empty** (not the word "none") for sampling models and for representation models
   with abstract latent dimensions (e.g. neural embeddings like UniMol) where
   individual dimensions have no interpretable direction. For fingerprint-based
-  representations (e.g. Morgan counts), use `high` since a higher value means more of
+  representations, counts (e.g. Morgan counts) or 0/1 bit vectors (e.g. Morgan bits), use `high` since a higher value means more of
   that structural feature is present. Standard deviations, variances and uncertainties
   reported next to a prediction (e.g. `pka_stddev`, aleatoric and epistemic
   uncertainty) are `high`, because a larger value means more spread. Projection

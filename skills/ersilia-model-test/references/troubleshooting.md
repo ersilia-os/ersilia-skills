@@ -98,7 +98,7 @@ Check named `file_structure` or similar fails.
 - **Missing `columns/run_columns.csv`**: Must exist and have the correct format — a header `name,type,direction,description`, and one row per output column.
   - `name`: lowercase letters, digits and underscores only (e.g. `pic50_mpro`, `feat_00`)
   - `type`: `float`, `integer`, or `string`
-  - `direction`: `high` or `low`, depending on whether a larger value means more of what the column measures (not whether that is desirable: a hERG blockade probability is `high` even though less blockade is wanted). Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`, because a larger value means more spread. Leave it empty only when no quantity rises with the value: generated molecules, abstract embedding dimensions, or projection coordinates such as PCA or t-SNE
+  - `direction`: `high` or `low`, depending on whether a larger value means more of what the column measures (not whether that is desirable: a hERG blockade probability is `high` even though less blockade is wanted). Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`, because a larger value means more spread. Leave it empty only when no quantity rises with the value: generated molecules, abstract embedding dimensions, or projection coordinates such as PCA or t-SNE. Fingerprints are `high`, whether counts or 0/1 bit vectors
   - `description`: one short sentence, without commas, at least 10 characters long
 
 - **`run_columns.csv` column names don't match `main.py` output**: The names in `run_columns.csv` must exactly match the headers written to the output CSV by `main.py`. Sync them.
