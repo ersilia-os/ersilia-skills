@@ -3,6 +3,7 @@
   "slug": "molcompass",
   "task": "Representation",
   "subtask": "Projection",
+  "status": "pointers_only",
   "dependencies": [
     {
       "data_role": "reference-set",

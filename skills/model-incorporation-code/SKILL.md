@@ -594,6 +594,29 @@ Every Hub model already has `fit/training_data/`. When a model is refitted on ne
    script stops: explain this to the user. Replacing stored objects needs an explicit
    decision by the user, and the old objects are never deleted by this skill.
 
+### Records from the October 2026 collection
+
+Records uploaded on 30 November 2026 have no `training_data.json`, so they cannot be
+rebuilt as they are. `scripts/migrate_training_data.py <repo>` writes it from the stored
+README and tables, copying what is there and deciding nothing; it never rewrites an
+existing JSON, and only adds `status` to one that lacks it. Run the builder after it and
+compare the new tables with the stored ones row by row. Accept only these differences:
+rows in `run_columns.csv` order, the October `original_file` and `original_endpoint`
+columns (kept under `migration` in the JSON), and the wording of a licence source when
+several dependencies share one file. The builder refuses a record whose status is not in
+the vocabulary: settle the status with the user first. For Representation and Sampling the
+status is derived by a rule and marked in `migration.status_rule`: confirm it with the
+user before the record is uploaded again.
+
+Until the October records are migrated and uploaded again, the check fails on them
+(missing or unknown status). Upload them before this check is required on model PRs.
+
+### Check any Hub model without a clone
+
+`python <skill-dir>/scripts/check_training_data.py --remote <id> [<id> ...]` reads the
+public record from eosvc and `run_columns.csv` and `access.json` from GitHub, with no
+credentials. Add `--with-data` to also check row counts, and `--json <file>` for a table.
+
 Some repos keep the `fit/` skeleton in git with `model/framework/fit/**` and `!`
 exceptions in `.gitignore`. The upload script leaves those lines alone; never add
 `model/framework/fit/*` on top of them.

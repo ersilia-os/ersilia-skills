@@ -3,6 +3,7 @@
   "slug": "drugtax",
   "task": "Representation",
   "subtask": "Featurization",
+  "status": "no_training_set",
   "dependencies": [
     {
       "data_role": "none",

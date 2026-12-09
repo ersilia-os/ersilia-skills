@@ -7,7 +7,10 @@ re-split or re-binarised; SMILES are as published upstream.
 
 The licence below is the licence of the DATA, not of the model code.
 
-Task: Representation / Featurization
+## Status
+
+- Status: `no_training_set` (rule-based or deterministic; nothing was fitted)
+- Task: Representation / Featurization
 
 ## Data dependencies
 

@@ -3,6 +3,7 @@
   "slug": "moler-enamine-blocks",
   "task": "Sampling",
   "subtask": "Generation",
+  "status": "partial",
   "dependencies": [
     {
       "data_role": "generative-training",
