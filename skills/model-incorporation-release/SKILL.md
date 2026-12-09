@@ -1,28 +1,17 @@
 ---
 name: model-incorporation-release
 description: >
-  Follow an Ersilia Model Hub incorporation from the merge of its pull request until the
-  model is released, and close the model request. Monitors every GitHub Actions workflow
-  on the model repo until the chain finishes (PR test, source test, S3 upload, image
-  build, image tests for amd64 and arm64, retag, post-upload, release, SIF build),
-  watching runs still in progress, then verifies that the release CI created from the
-  PR's version label exists, that the DockerHub image is retagged, that metadata.yml is
-  Ready with the Release, and that the Hub catalogue agrees. It never creates, deletes or
-  recreates a release: when none appears it reports why and what an Ersilia maintainer
-  must do. Once the release is verified complete it closes the model request issue, which
-  anyone following their own model can do (an external contributor only if they opened it).
-  Only for Ersilia maintainers it also files the model's paper in the
-  `ersilia_models_articles`
-  Google Drive folder, which they must do before closing the request. This is the last
-  step of the incorporation pipeline, after the PR is merged. Use it whenever the user
-  wants to follow, finish or close out an incorporated model, asks whether a model's CI
-  is green, whether it has been released or why its retag failed, or (maintainers) wants
-  the model's paper put in Drive. Triggers include: "follow the release", "monitor the
-  release", "release the model", "/model-incorporation-release", "finish the
-  incorporation", "is eosXXXX green", "is my model released", "are all tests green",
-  "the retag failed", "close the model request", "upload the paper to drive", "deposit
-  the paper". Always use this skill for post-merge incorporation work, even if the ask
-  seems simple.
+  Follow an Ersilia Model Hub model from the merge of its incorporation PR until it is
+  released, then close the model request. Watches every GitHub Actions workflow on the
+  model repo until the chain finishes, then checks the release made from the PR's version
+  label, the DockerHub retag, metadata.yml and the Hub catalogue. It never creates or
+  deletes a release: if none appears, it says why and what a maintainer must do. Once the
+  release is complete it closes the request (an external contributor only if they opened
+  it); Ersilia maintainers first file the model's paper in Drive. Use it after the merge,
+  whenever the user wants to follow, finish or close out a model, asks whether its CI is
+  green, whether it is released or why its retag failed. Triggers include: "follow the
+  release", "release the model", "/model-incorporation-release", "is eosXXXX green", "is
+  my model released", "the retag failed", "close the model request", "deposit the paper".
 argument-hint: "<eosXXXX> [--paper <pdf-path-or-drive-link>] [--check-only]"
 allowed-tools: [Bash, Read, AskUserQuestion, search_files, get_file_metadata, copy_file, update_file]
 ---
