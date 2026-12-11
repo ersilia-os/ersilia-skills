@@ -7,7 +7,10 @@ re-split or re-binarised; SMILES are as published upstream.
 
 The licence below is the licence of the DATA, not of the model code.
 
-Task: Representation / Projection
+## Status
+
+- Status: `pointers_only` (public data recorded as pointers; nothing stored)
+- Task: Representation / Projection
 
 ## Data dependencies
 

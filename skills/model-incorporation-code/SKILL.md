@@ -590,9 +590,60 @@ Every Hub model already has `fit/training_data/`. When a model is refitted on ne
 
 1. `gh repo clone ersilia-os/<id> <dir> -- --depth 1`. Do not change code, checkpoints or
    `metadata.yml` beyond the refit itself.
-2. Run Steps 1–5 on the clone. `fit/training_data/` already exists in eosvc, so the upload
-   script stops: explain this to the user. Replacing stored objects needs an explicit
-   decision by the user, and the old objects are never deleted by this skill.
+2. Run Steps 1–4 on the clone. `fit/training_data/` already exists in eosvc, so Step 5 uses
+   the replace script instead of the upload script (see "Replace a stored record" below).
+
+### Records from the October 2026 collection
+
+Records uploaded on 30 November 2026 have no `training_data.json`, so they cannot be
+rebuilt as they are. `scripts/migrate_training_data.py <repo>` writes it from the stored
+README and tables, copying what is there and deciding nothing; it never rewrites an
+existing JSON, and only adds `status` to one that lacks it. Run the builder after it and
+compare the new tables with the stored ones row by row. Accept only these differences:
+rows in `run_columns.csv` order, the October `original_file` and `original_endpoint`
+columns (kept under `migration` in the JSON), and the wording of a licence source when
+several dependencies share one file. The builder refuses a record whose status is not in
+the vocabulary: settle the status with the user first. For Representation and Sampling the
+status is derived by a rule and marked in `migration.status_rule`: confirm it with the
+user before the record is uploaded again.
+
+Until the October records are migrated and uploaded again, the check fails on them
+(missing or unknown status). Upload them before this check is required on model PRs.
+
+### Replace a stored record
+
+Use this for any record that is already in eosvc: a refit, a migrated October record, or a
+fix found in review. Work on a copy with real files (`cp -rL`), never on symlinks into a
+shared mirror, then:
+
+```bash
+python <skill-dir>/scripts/build_training_data.py <repo>
+python <skill-dir>/scripts/check_training_data.py <repo>
+python <skill-dir>/scripts/replace_training_data.py <repo> --bucket <public|private> --dry-run
+```
+
+The dry run downloads the stored record into a backup folder (printed; keep it until the
+change is accepted), runs the checks, and lists every file as `same`, `changed`, `new` or
+`stale` (stored but no longer local), with row counts for data files. It stops if a data file
+would change (needs a decision, then `--allow-data-change`), if stored files would be left
+behind (`--keep-stale` accepts that; the script never deletes), or if nothing changed.
+`--bucket` must match `access.json`. Show the dry-run list to the user and replace only on a yes:
+
+```bash
+python <skill-dir>/scripts/replace_training_data.py <repo> --bucket <public|private>
+rm -rf <repo>/.eosvc
+python <skill-dir>/scripts/check_training_data.py --remote <id> --with-data   # public records only
+```
+
+After the upload it downloads the record again and confirms every local file arrived
+unchanged. It never commits and never edits `access.json` or `.gitignore`. `fit/` is not in
+the model image, so a record replacement needs no model release.
+
+### Check any Hub model without a clone
+
+`python <skill-dir>/scripts/check_training_data.py --remote <id> [<id> ...]` reads the
+public record from eosvc and `run_columns.csv` and `access.json` from GitHub, with no
+credentials. Add `--with-data` to also check row counts, and `--json <file>` for a table.
 
 Some repos keep the `fit/` skeleton in git with `model/framework/fit/**` and `!`
 exceptions in `.gitignore`. The upload script leaves those lines alone; never add

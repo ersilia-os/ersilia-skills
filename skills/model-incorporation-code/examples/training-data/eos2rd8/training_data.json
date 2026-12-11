@@ -3,6 +3,7 @@
   "slug": "molt5-smiles-to-caption",
   "task": "Representation",
   "subtask": "Featurization",
+  "status": "partial",
   "dependencies": [
     {
       "data_role": "self-supervised-pretraining",

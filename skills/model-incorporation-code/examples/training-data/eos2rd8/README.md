@@ -7,7 +7,10 @@ re-split or re-binarised; SMILES are as published upstream.
 
 The licence below is the licence of the DATA, not of the model code.
 
-Task: Representation / Featurization
+## Status
+
+- Status: `partial` (some outputs or dependencies stored, others recorded without a file)
+- Task: Representation / Featurization
 
 ## Data dependencies
 
