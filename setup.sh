@@ -30,7 +30,10 @@ done
 
 # Install post-merge git hook so new skills are linked automatically after git pull
 HOOK_SRC="$REPO_ROOT/.git-hooks/post-merge"
-HOOK_DST="$REPO_ROOT/.git/hooks/post-merge"
+# In a git worktree .git is a file, not a folder: hooks live in the common git dir.
+HOOKS_DIR="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir)/hooks"
+mkdir -p "$HOOKS_DIR"
+HOOK_DST="$HOOKS_DIR/post-merge"
 if [ ! -f "$HOOK_DST" ]; then
   cp "$HOOK_SRC" "$HOOK_DST"
   chmod +x "$HOOK_DST"
