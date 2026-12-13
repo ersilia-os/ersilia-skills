@@ -1,0 +1,43 @@
+{
+  "eos_id": "eos2rd8",
+  "slug": "molt5-smiles-to-caption",
+  "task": "Representation",
+  "subtask": "Featurization",
+  "dependencies": [
+    {
+      "data_role": "self-supervised-pretraining",
+      "dataset": "ZINC-15 SMILES (zinc_span_corruption) mixed with C4 text",
+      "dataset_version": "ZINC-15; C4 v2.2.0",
+      "n_compounds": "~100000000",
+      "label_kind": "none",
+      "source_url": "https://drive.google.com/file/d/1N44fpvCKEqI3xorXH7Q9sOq2f4ylCUwz/view",
+      "data_license": "NOASSERTION",
+      "data_license_source": "",
+      "data_license_basis": "unrecorded",
+      "materialisable": "no: corpus too large / public database",
+      "reason": "T5 span-corruption pretraining (zinc_and_c4_mix). ZINC publishes no licence. The C4 text corpus (ODC-BY) is a further, non-molecular dependency. The model loads laituan245/molt5-large-smiles2caption from Hugging Face at runtime. The ~100M ZINC figure is from the MolT5 paper as recalled and not re-read here.",
+      "confidence": "medium",
+      "evidence": "github.com/blender-nlp/MolT5 README (pretraining mixture zinc_and_c4_mix); eos2rd8 main.py (HF checkpoint)",
+      "notes": ""
+    },
+    {
+      "data_role": "supervised-pretraining",
+      "dataset": "ChEBI-20 (PubChem CIDs paired with ChEBI text descriptions)",
+      "dataset_version": "ChEBI-20 (Text2Mol, 2021)",
+      "n_compounds": "33010",
+      "label_kind": "text-captions",
+      "source_url": "https://github.com/blender-nlp/MolT5/tree/main/ChEBI-20_data",
+      "data_license": "CC-BY-4.0",
+      "data_license_source": "https://www.ebi.ac.uk/chebi/about",
+      "data_license_basis": "database-terms",
+      "materialisable": "yes: train/validation/test TSVs (~12.7 MB total) in blender-nlp/MolT5",
+      "reason": "The smiles2caption checkpoint is fine-tuned on ChEBI-20. The captions are ChEBI annotations, which ChEBI publishes under CC BY 4.0. The structures are PubChem records.",
+      "confidence": "medium",
+      "evidence": "github.com/cnedwards/text2mol README (ChEBI-20: CIDs + ChEBI descriptions); github.com/blender-nlp/MolT5 tree; ebi.ac.uk/chebi/about ('available under ... CC BY 4.0')",
+      "notes": "",
+      "file": "captions.csv",
+      "file_source": "https://raw.githubusercontent.com/blender-nlp/MolT5/main/ChEBI-20_data/train.txt",
+      "file_notes": "ChEBI-20 train split (molecule, text description) for MolT5 fine-tuning; validation/test splits in the same folder; ZINC pretraining corpus not materialised"
+    }
+  ]
+}

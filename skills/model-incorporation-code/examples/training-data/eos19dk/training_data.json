@@ -1,0 +1,24 @@
+{
+  "eos_id": "eos19dk",
+  "slug": "molcompass",
+  "task": "Representation",
+  "subtask": "Projection",
+  "dependencies": [
+    {
+      "data_role": "reference-set",
+      "dataset": "ChEMBL v23 molecular structures (standardised with molvs, ECFP radius 3 / 2048 bits)",
+      "dataset_version": "ChEMBL 23",
+      "n_compounds": "1,564,049",
+      "label_kind": "none",
+      "source_url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_23/",
+      "data_license": "CC-BY-SA-3.0",
+      "data_license_source": "https://chembl.gitbook.io/chembl-interface-documentation/about",
+      "data_license_basis": "database-terms",
+      "materialisable": "no: 1.56M structures from a public database release, and the exact molvs-standardised subset was never published — the MolCompass authors explicitly excluded the training code and data from the repository",
+      "reason": "The shipped checkpoint model/checkpoints/ecfp_3_2048_2d.pkl is a 4-layer parametric t-SNE network (weights + batchnorm statistics) that predict.py runs forward on ECFP(radius 3, 2048 bits). The paper states: 'The model was trained using molecular structures from ChEMBL v.23. The dataset contained 1,564,049 molecular structures.' — a learned projection fitted on that reference space.",
+      "confidence": "high",
+      "evidence": "ersilia-os/eos19dk model/framework/code/predict.py (MolCompassProjector, fc1-fc4 + bn, ECFP r=3/2048); README.md; metadata.yml; Europe PMC PMC11318166 full text (training sentence quoted above; 'the original parametric t-SNE model was trained on the ChEMBL dataset'; 'we decided to exclude the training code from the repository')",
+      "notes": ""
+    }
+  ]
+}

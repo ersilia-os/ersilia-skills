@@ -1,0 +1,2 @@
+eos_id,slug,endpoint,coverage_status,has_file,file,n_rows,coverage_reason,original_endpoint
+eos1soi,non-growing-antimicrobial,nongrowing_antimicrobial_rank,extracted,yes,eos1soi/nongrowing_antimicrobial_rank.csv,5584,,antimicrobial_proba

@@ -4,10 +4,9 @@ Default destination: `ersilia-os/digests` repo, path
 `models/YY-MM-DD-models-digest.md`. Uses the GitHub contents API via `gh` so no
 `git clone` is needed.
 
-Upload the **public** render — `render_report.py --public` — not the internal one. The
-internal digest carries a metadata-defects section that lists repairs owed on models that
-are already live; it is written for the team and does not belong on a public page. This
-script cannot tell the two apart, so passing the wrong file publishes the wrong document.
+Upload the digest under the canonical name that `render_report.py --public` prints. The
+document is the same as the one rendered without that flag; the script only insists on
+the filename.
 
 The date in the filename is the **last day of the month being reported**, matching the
 window-end convention the sibling digests use: August 2026 publishes as
@@ -62,6 +61,9 @@ from datetime import date
 from pathlib import Path
 
 from _common import warn
+# The markers of an unfinished digest come from the renderer that writes them, so
+# rewording either one there can never quietly switch off the refusal here.
+from render_report import TODO, UNCHECKED_BANNER
 
 
 FILENAME_RE = re.compile(
@@ -320,6 +322,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     content_bytes = local.read_bytes()
+    # An unfinished digest must never reach the public site. render_report.py marks one
+    # visibly — a TODO for a missing paragraph, a DRAFT banner for a skipped fact-check —
+    # and exits non-zero, but an exit code is easy to miss and a file is easy to upload.
+    text = content_bytes.decode("utf-8", errors="replace")
+    for marker, why in ((UNCHECKED_BANNER, "it has not been fact-checked (Step 3a)"),
+                        (TODO, "a model has no paragraph")):
+        if marker in text:
+            warn(f"refusing to upload {local.name}: {why}")
+            return 1
     remote_path = f"{args.remote_dir.strip('/')}/{local.name}"
     commit_message = args.message or f"Add {local.name} (model incorporation digest)"
 

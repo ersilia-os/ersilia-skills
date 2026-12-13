@@ -1,7 +1,7 @@
 """Shared utilities for literature-digest fetchers and ranker.
 
-Keep this module dependency-free apart from the standard library — fetchers can layer on
-`requests`, but `_common.py` must remain importable everywhere.
+Keep this module dependency-free: it uses the standard library only, so every script runs
+under any Python (the default conda env has no `requests`).
 """
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import urlencode, urlparse, urlunparse
+from urllib.request import Request, urlopen
 
 
 # Required fields per `references/source-catalogue.md`.
@@ -22,6 +23,61 @@ REQUIRED_ITEM_FIELDS = ("title", "authors", "venue", "date", "url", "source")
 def warn(msg: str) -> None:
     """Log a warning to stderr; fetchers and the ranker call this on partial failure."""
     print(f"WARNING: {msg}", file=sys.stderr, flush=True)
+
+
+def http_get_text(
+    url: str,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: int = 30,
+) -> str:
+    """GET a URL and return the decoded body, using only the standard library.
+
+    Parameters
+    ----------
+    url : str
+        Endpoint to fetch.
+    params : dict, optional
+        Query-string parameters, URL-encoded and appended to ``url``.
+    headers : dict, optional
+        Extra request headers.
+    timeout : int
+        Socket timeout in seconds.
+
+    Returns
+    -------
+    str
+        The response body.
+
+    Raises
+    ------
+    OSError
+        On network errors and non-2xx responses (``urllib.error.URLError`` and
+        ``HTTPError`` both subclass it).
+    """
+    if params:
+        url = f"{url}{'&' if '?' in url else '?'}{urlencode(params)}"
+    req = Request(url, headers={"User-Agent": "ersilia-literature-digest/1.0", **(headers or {})})
+    with urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed https endpoints
+        return resp.read().decode("utf-8")
+
+
+def http_get_json(
+    url: str,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: int = 30,
+) -> Any:
+    """GET a URL and decode the JSON body (see :func:`http_get_text`).
+
+    Raises
+    ------
+    OSError
+        On network errors and non-2xx responses.
+    ValueError
+        If the body is not valid JSON.
+    """
+    return json.loads(http_get_text(url, params, headers, timeout))
 
 
 def parse_date(s: str) -> date:
@@ -44,8 +100,23 @@ def normalise_doi(raw: str | None) -> str | None:
 
 
 # Matches a DOI anywhere in a string. Conservative: requires the `10.` prefix and a slash.
-# Terminating characters include whitespace, common punctuation, and markdown delimiters.
-DOI_REGEX = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>`]+?)(?=[\s\"<>`.,;)\]]|$)", re.IGNORECASE)
+# The match is greedy and stops only at whitespace, quotes, angle brackets, backticks, or a
+# URL query/fragment. Trailing punctuation is stripped afterwards. (A lazy match that stops at
+# the first "." truncates real DOIs such as 10.1021/acs.jmedchem.6c00791 to 10.1021/acs.)
+DOI_REGEX = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>`?#]+)", re.IGNORECASE)
+
+# Publisher article URLs append page-id or slug segments after the DOI. Trim them.
+_ACS_DOI = re.compile(r"^(10\.1021/[^/]+)/.+$")
+_OUP_DOI = re.compile(r"^(10\.1093/[^/]+/[^/]+)/.+$")
+
+
+def _trim_publisher_suffix(doi: str) -> str:
+    """Cut URL path segments that publishers append after the DOI (ACS, OUP)."""
+    for pattern in (_ACS_DOI, _OUP_DOI):
+        m = pattern.match(doi)
+        if m:
+            return m.group(1)
+    return doi
 
 
 def extract_dois(text: str) -> list[str]:
@@ -53,7 +124,8 @@ def extract_dois(text: str) -> list[str]:
     seen: set[str] = set()
     out: list[str] = []
     for match in DOI_REGEX.findall(text or ""):
-        d = normalise_doi(match)
+        d = normalise_doi(match.rstrip(".,;:)]}'\""))
+        d = _trim_publisher_suffix(d) if d else d
         if d and d not in seen:
             seen.add(d)
             out.append(d)

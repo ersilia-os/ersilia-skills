@@ -20,8 +20,10 @@ Always run inside the `ersilia` conda environment, from the model directory:
 
 ```bash
 cd <model_path>
-conda run -n ersilia ersilia test <model_id> --shallow --from_dir <model_path>
+conda run -n ersilia ersilia -v test <model_id> --shallow --from_dir <model_path>
 ```
+
+The folder at `<model_path>` must be named exactly `<model_id>`. Ersilia takes the model ID from the folder name, so a clone into, say, `eos3l5f_main` fails at "Fetch Status" ("Bundle path not found") and every run check reads `false`, for reasons unrelated to the model. If the folder has another name, clone into a scratch parent folder as `<scratch>/<model_id>` instead of renaming the user's folder. `-v` makes fetch errors print their traceback, as the CI workflows do.
 
 This produces a JSON report `<model_id>-test.json` in the current directory. Capture the terminal output too — it often contains error tracebacks that explain why a check failed.
 
@@ -48,7 +50,7 @@ For each failing check, **read the relevant files** to understand the root cause
 | Failing check | Files to read |
 |---------------|--------------|
 | `simple_model_run` | `model/framework/code/main.py`, terminal error output |
-| `model_description` | `metadata.yml` (check Description field length — max 600 characters) |
+| `model_description` | `metadata.yml` (check Description field length — 200 to 600 characters) |
 | `metadata_*` | `metadata.yml` |
 | `columns` / `metadata_dim_and_run_column_file_dim_check` | `model/framework/columns/run_columns.csv`, `metadata.yml` |
 | `install_yaml_check` | `install.yml` |
@@ -107,6 +109,7 @@ rm -f <model_path>/<model_id>-test.json
 ## Next steps
 
 > **Remaining steps:**
-> 1. Run `/model-incorporation-reproduce` to verify the model performs as reported in the paper
-> 2. Push and open a pull request from your fork to `ersilia-os/eosXXXX`
-> 3. Merge the pull request, then run `/model-incorporation-release` to confirm CI is green, check the release, deposit the paper and close the request
+> 1. Optional: run `/model-incorporation-reproduce` to verify the model performs as reported in the paper
+> 2. Optional: run `/model-optimization` to make the model smaller without changing its outputs; it edits `install.yml` and leaves the change uncommitted, so run it before `/model-incorporation-pr`
+> 3. Run `/model-incorporation-pr` to commit, push, open the pull request and, with your approval, merge it once every check is green
+> 4. Run `/model-incorporation-release` to follow the workflows until the model is released and close the request (Ersilia maintainers also file the paper)

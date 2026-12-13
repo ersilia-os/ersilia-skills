@@ -1,0 +1,2 @@
+eos_id,slug,task,subtask,data_role,dataset,dataset_version,n_compounds,label_kind,source_url,data_license,data_license_source,data_license_basis,materialisable,materialised,reason,confidence,evidence,notes
+eos24ci,drugtax,Representation,Featurization,none,,,,none,,,,not-applicable,no: no data dependency,,"DrugTax rule-based taxonomy and substructure counts (drugtax package) per SMILES; nothing fitted, checkpoints empty.",high,https://github.com/ersilia-os/eos24ci git tree (no fitted artefacts in model/checkpoints),

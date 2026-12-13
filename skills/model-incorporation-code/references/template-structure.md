@@ -4,24 +4,25 @@
 
 ```
 <model-id>/
-├── .gitattributes          # git-lfs tracking rules (add if large checkpoints exist)
 ├── install.yml             # dependency specification
 ├── metadata.yml            # model metadata (filled separately)
 └── model/
-    ├── checkpoints/        # pretrained weights / scalers (tracked by git-lfs if >100 MB)
+    ├── checkpoints/        # pretrained weights / scalers (in git; eosvc if a file is ≥ 100 MiB)
     └── framework/
         ├── run.sh          # entry-point shell script (rarely needs editing)
         ├── code/
-        │   ├── main.py     # primary inference script — THIS IS THE MAIN TARGET
+        │   ├── main.py     # load_tool() + run_tool() — THIS IS THE MAIN TARGET
         │   └── *.py        # helper scripts copied from the source model
         ├── columns/
         │   └── run_columns.csv
         ├── examples/
         │   ├── run_input.csv
         │   └── run_output.csv
-        └── fit/            # training code — populated only when checkpoints are not
-            ├── README.md   #   publicly available and retraining is needed
-            ├── data/       # training data or download scripts
+        └── fit/            # always on eosvc (fit/training_data/ is always populated)
+            ├── README.md   # template skeleton, kept in git
+            ├── training_data/  # training set + data licence record, every model
+            │                   #   (see training-data.md)
+            ├── data/       # retraining inputs or download scripts (only when retraining)
             ├── results/    # output checkpoints from training (copy to model/checkpoints/)
             └── src/        # training scripts copied from the source repo
 ```
@@ -38,13 +39,13 @@ Four required columns, no extras. Write it with Python or a plain text editor wi
 |--------|-------|
 | `name` | lowercase letters and underscores only; no spaces, hyphens, or special chars |
 | `type` | exactly one of: `float`, `integer`, `string` |
-| `direction` | `high` or `low` — whether a larger value means **more of the modelled property**, never whether it is desirable. `high` means higher output values correspond to more of the modelled property. `low` means lower values correspond to more of the property. Leave **empty** for sampling outputs and for representation models with abstract latent dimensions (e.g. neural embeddings) where dimensions have no interpretable direction. For fingerprint-based representations (e.g. Morgan counts), use `high` since higher = more of that structural feature present. |
+| `direction` | `high` or `low` — whether a larger value means **more of the modelled property**, never whether it is desirable. `high` means higher output values correspond to more of the modelled property. `low` means lower values correspond to more of the property. Leave **empty** for sampling outputs and for representation models with abstract latent dimensions (e.g. neural embeddings) where dimensions have no interpretable direction. For fingerprint-based representations (e.g. Morgan counts), use `high` since higher = more of that structural feature present. Standard deviations, variances and uncertainties (aleatoric, epistemic) are `high`: a larger value means more spread. Projection coordinates (PCA, t-SNE) are left empty. |
 | `description` | one plain-English sentence; **no commas** inside the text |
 
 > **`direction` is magnitude, not desirability.** A cardiotoxicity score is `high` because
 > the number rises with cardiotoxicity, even though less cardiotoxicity is preferable. The
-> vocabulary file's name (`desired_directions.txt`) and its unused `intermediate` value both
-> suggest otherwise; ignore them. A 2026 sweep corrected 51 models that had read the field
+> vocabulary file's name (`desired_directions.txt`) suggests otherwise; ignore it. The
+> accepted values are `high`, `low` or empty. A 2026 sweep corrected 51 models that had read the field
 > as desirability.
 
 ### Naming conventions by model type
@@ -112,9 +113,12 @@ smi_001,string,,Generated compound index 1 using pre-trained LibInvent model
 
 Key patterns to notice:
 - Most probability outputs (0–1 scale) are `high` — a higher score means more of that property
-- Physical quantities where lower values reflect more of the property are `low` (e.g. free energy, LD50 in log(1/(mol/kg)))
+- Physical quantities where lower values reflect more of the property are `low` (e.g. hydration free energy in kcal/mol, where more negative = more solvated)
+- Negative-log ("p") scales are `high` — a higher value means more potency or toxicity (e.g. pIC50, pMIC, or LD50 in log(1/(mol/kg)), where a higher value means a smaller lethal dose and so more toxicity)
 - Fingerprint-based representation outputs use `high` — a higher value means more of that structural feature is present
 - Abstract neural embedding outputs leave `direction` empty — individual dimensions have no interpretable direction
+- Standard deviation and uncertainty outputs are `high` — a larger value means more spread (e.g. `pka_stddev` in eos2b6f, `alea` and `epis` in eos4tcc)
+- Projection coordinates (PCA, t-SNE) leave `direction` empty
 - Sampling outputs always leave `direction` empty
 
 ---
@@ -157,30 +161,27 @@ commands:
 
 ---
 
-## .gitattributes (git-lfs)
+## Checkpoints and training data (git, or eosvc)
 
-Add entries for every file extension that appears in `checkpoints/` and is ≥ 100 MB.
-Ersilia's standard patterns:
+`model/checkpoints/` is committed to git if every file is under 100 MiB (104,857,600 bytes).
+If any file is 100 MiB or larger, the whole folder is gitignored and persisted with eosvc.
+`model/framework/fit/`, once it holds training code or data, always goes to eosvc. Every
+model has `fit/training_data/` (see `training-data.md`), so every model names `fit` in
+`access.json`. From the model repo root:
 
-```
-*.csv filter=lfs diff=lfs merge=lfs -text
-*.h5 filter=lfs diff=lfs merge=lfs -text
-*.joblib filter=lfs diff=lfs merge=lfs -text
-*.pkl filter=lfs diff=lfs merge=lfs -text
-*.pt filter=lfs diff=lfs merge=lfs -text
-*.ckpt filter=lfs diff=lfs merge=lfs -text
-*.bin filter=lfs diff=lfs merge=lfs -text
-*.safetensors filter=lfs diff=lfs merge=lfs -text
-```
-
-Commands:
 ```bash
-git lfs install                  # once per repo
-git lfs track "*.pt"             # adds the line to .gitattributes
-git add .gitattributes
-git add checkpoints/my_weights.pt
-git status                       # confirm "(LFS)" appears next to tracked files
+find model/checkpoints -type f -size +104857599c      # no output: checkpoints in git
+conda run -n eosvc eosvc upload --path checkpoints    # only for a folder on eosvc
+python <skill-dir>/scripts/upload_training_data.py . --bucket public   # guarded; see SKILL.md Phase 7
+conda run -n eosvc eosvc upload --path fit/src        # training code, when there is any
 ```
+
+A folder on eosvc is named in `access.json`, which also sets public or private, and listed
+under a `#eosvc managed` block in `.gitignore`. A model with nothing on eosvc has no
+`access.json`. Never keep a folder in both places: CI downloads the S3 copy over the git one.
+No Git LFS. Weights live in `model/checkpoints/` and are never downloaded at run time.
+Repositories created from older templates may hold a `.gitattributes` and a `mock.txt` for a
+Git LFS mock; delete both.
 
 ---
 
@@ -227,35 +228,50 @@ the skill for the exact commands.
 
 ## main.py – skeleton reference
 
-The template's `main.py` already contains boilerplate for argument parsing and CSV I/O.
-The only part contributors need to replace is the `my_model` function and its imports.
+The template's `main.py` is split into two top-level functions: `load_tool()` for the slow,
+one-time setup, and `run_tool(model, input_file, output_file)` for one batch. Contributors
+replace the molecular-weight placeholder (the `MolWt` import, the body of `load_tool()`, and the
+prediction and header in `run_tool()`) and keep the structure.
 
 ```python
-# ── imports ────────────────────────────────────────────────────────────────
-import os, sys, csv
-# ... source model imports go here ...
+import os
+import sys
+import numpy as np
+from rdkit import Chem
+from rdkit.Chem.Descriptors import MolWt
+from ersilia_pack_utils.core import read_smiles, write_out
 
-# ── checkpoint path helper ─────────────────────────────────────────────────
-root = os.path.dirname(os.path.abspath(__file__))           # .../framework/code/
-checkpoints_dir = os.path.join(root, "..", "..", "checkpoints")  # .../checkpoints/
+root = os.path.dirname(os.path.abspath(__file__))
+checkpoints = os.path.join(root, "..", "..", "checkpoints")
 
-# ── model loading (done once at import time or inside my_model) ────────────
-# model = load_model(os.path.join(checkpoints_dir, "weights.pt"))
 
-# ── inference function ──────────────────────────────────────────────────────
-def my_model(smiles_list):
-    """
-    Accept a list of SMILES strings.
-    Return a list of predictions in the same order.
-    Invalid / unparseable SMILES should return None (or a list of Nones for
-    multi-output models) rather than raising an exception.
-    """
-    results = []
-    for smi in smiles_list:
-        try:
-            # ... run inference ...
-            results.append(prediction)
-        except Exception:
-            results.append(None)
-    return results
+# Load the model once. When served, Ersilia keeps the result in memory between batches.
+def load_tool():
+    return MolWt
+
+
+# Run the model on one batch.
+def run_tool(model, input_file, output_file):
+    _, smiles_list = read_smiles(input_file)
+    outputs = np.array([[model(Chem.MolFromSmiles(smi))] for smi in smiles_list])
+    assert len(smiles_list) == len(outputs)
+    header = [f"feat_{str(i).zfill(3)}" for i in range(outputs.shape[1])]
+    write_out(outputs, header, output_file, np.float32)
+
+
+if __name__ == "__main__":
+    run_tool(load_tool(), sys.argv[1], sys.argv[2])
 ```
+
+Rules that follow from how Ersilia calls these functions (details, and one pattern per model
+type, in `references/main-py-patterns.md`):
+
+- Define `load_tool` and `run_tool` as top-level `def`s in `main.py` itself, and leave `run.sh`
+  as the default single line `python $1/code/main.py $2 $3`. Warm serving needs both.
+- Heavy imports, reading `model/checkpoints/` and building the model go in `load_tool()`, which
+  returns everything `run_tool()` needs. Nothing is kept between batches.
+- No work at module level (no `sys.argv`, no inference), and no `sys.exit()` in the functions.
+- Invalid or unparseable SMILES give an empty row (`None` values), never an exception.
+- A missing value is `None` in a list of rows, never NaN: a `.csv` written from NaN holds the
+  text `nan`, which differs from the empty cell in Ersilia's own output and fails `ersilia test`.
+- The `header` passed to `write_out` must match the `name` column of `run_columns.csv`.

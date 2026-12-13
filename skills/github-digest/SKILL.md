@@ -3,12 +3,14 @@ name: github-digest
 description: >
   Produce the periodic Ersilia GitHub digest — a curated, publicly-hosted markdown report
   of issue and pull-request activity across the ersilia-os organisation, the items that need
-  attention (stale PRs, long-open issues), and a health check of the Airtable Repositories
-  registry. Use this skill whenever the user asks to prepare, run, or refresh the GitHub
+  attention (stale PRs, long-open issues), a health check of the Airtable Repositories
+  registry, and housekeeping (stale branches, org-owned and idle personal forks). With
+  `--act`, it also opens or updates one housekeeping issue per repo, only for the IDs the
+  user approves. Use this skill whenever the user asks to prepare, run, or refresh the GitHub
   digest, the repo/issue/PR digest, or the "what happened on GitHub this week" report.
   Triggers include: "github digest", "weekly github digest", "/github-digest",
   "issue tracking digest", "what changed in the repos this week", "check the repositories
-  Airtable is up to date". Always use this skill for GitHub-digest requests even if the ask
+  Airtable is up to date", "stale branches", "clean up branches", "which forks can go". Always use this skill for GitHub-digest requests even if the ask
   seems simple.
 ---
 
@@ -44,6 +46,8 @@ The user will invoke this skill with:
   `ersilia-os/digests` at `github/YY-MM-DD-github-digest.md` (Step 7).
 - (optional) `--force` to override the recent-digest guards in Step 0.
 - (optional) `--dry-run` to fetch and reconcile but **not** write or upload the digest file.
+- (optional) `--act` to propose housekeeping issues and Slack nudges after the upload, and
+  act on the ones the user approves (Steps 10–11). Without it, both are report-only.
 
 If anything is unclear, ask one focused question before proceeding. Never invent missing
 inputs.
@@ -121,6 +125,30 @@ Note the printed `connector_status` — it drives the GitHub semaphore. If a sea
 the custom-property read fails the status is `partial`; render 🔴 and disclose the impact in
 the digest only if it materially affects coverage (e.g. the Registry alignment is thin).
 
+### Step 2b — Fetch housekeeping
+
+```bash
+python scripts/fetch_housekeeping.py --out /tmp/housekeeping.json
+```
+
+Stale branches (merged, closed or idle), org-owned forks and idle personal forks of org
+members, across every non-archived repo. Rules and thresholds are in `references/scope.md`
+under *Housekeeping*. It takes about a minute (batched GraphQL). A `partial` status does
+not stop the run: say in the Housekeeping chapter what was not checked. Exit 1 (the sweep
+itself failed) → write *Housekeeping could not run this week.* in that chapter and continue.
+
+### Step 2c — Fetch nudges
+
+```bash
+python scripts/fetch_nudges.py --housekeeping /tmp/housekeeping.json --out /tmp/nudges.json
+```
+
+Classifies every open issue in non-archived repos (model repos included) and finds its
+owner: `needs_reply` (last word from outside the team, 7+ days), `stale_assigned` (30+
+days idle), `quiet_own` (opened by a member, unassigned, 90+ days idle) and
+`housekeeping`. Rules are in `references/scope.md` (*Nudges*). It then bundles each
+person's issues, stale branches and idle forks. Needs Step 2b's output.
+
 ### Step 3 — Read the Airtable registry (you, via the MCP)
 
 The Airtable MCP cannot be called from a Python subprocess, so **you** read the table and
@@ -162,7 +190,7 @@ and normally few (see `airtable-schema.md`).
 
 ### Step 5 — Compose the digest
 
-Read `/tmp/github.json` and `/tmp/health.json`. Compose the
+Read `/tmp/github.json`, `/tmp/health.json` and `/tmp/housekeeping.json`. Compose the
 file following `references/output-template.md` exactly. **Keep it succinct, scannable,
 high-signal** — a 30-second read. **Action-needed items come before completed activity**, and
 emoji section headers are used for readability. Order:
@@ -170,12 +198,15 @@ emoji section headers are used for readability. Order:
 - H1 + connector semaphore + marker legend.
 - **✨ Highlights** — 2–4 sentences from the `highlights` payload: busiest repos, the single
   most important change, and one registry-health clause.
-- **⚠️ Needs attention** (ACTION, first) — capped lists of stale PRs (most stale first),
+- **⚠️ Needs attention** (ACTION, first) — now also *Waiting for an answer*: the
+  `needs_reply` issues from `/tmp/nudges.json`, grouped by owner handle. — capped lists of stale PRs (most stale first),
   long-open issues (oldest first), and **💡 Easy wins**. For easy wins, judge the
   `easy_candidate` set: keep genuinely small work, drop false positives (model requests, vague
   discussions), cap at 5, with a short stand-behind reason each.
 - **🔧 Registry alignment** (ACTION) — verdict line + finding subsections (missing / ghost /
   status·type mismatches / needs curation / possibly out of date), capped.
+- **🧹 Housekeeping** (ACTION) — verdict line, stale branches one line per repo, org forks,
+  idle personal forks; capped. Never list branch names here; they belong in the issues.
 - **📊 Repository overview** (context) — totals · by type · by status from the stratification.
 - **✅ Recent activity** (completed) — itemise non-model issues/PRs (merged/opened/closed),
   then the model-repo summary line from `model_summary`.
@@ -256,11 +287,66 @@ rm -f digests/{YY}-{MM}-{DD}-github-digest.md
   failed (in that case keep the file so the user can re-run just the upload), and never before
   the Slack post. The remote URL from Step 7 is the digest's location to hand back to the user.
 
+### Step 10 — Housekeeping issues (only with `--act`, never unattended)
+
+Opening issues is outward-facing, so it needs the user's approval **in this run**.
+
+1. List the proposals:
+
+   ```bash
+   python scripts/open_housekeeping_issues.py --input /tmp/housekeeping.json --plan
+   ```
+
+   Each line is `ID  repo  summary  assign: … (why)` (H1, H2, …). Assignees follow the
+   rules in `references/scope.md` (*Who is assigned*); assignment is what notifies people. Add `--show-body` to print the bodies, and
+   `--org-forks-repo <owner/repo>` if the user wants a roll-up issue for the org forks.
+2. Show the list to the user and ask which IDs to act on. Point out the repos with the
+   most merged branches: the lasting fix there is the repo setting *Automatically delete
+   head branches*, which the user can turn on.
+3. Run only the approved IDs, on the **same** input file (IDs are stable per file):
+
+   ```bash
+   python scripts/open_housekeeping_issues.py --input /tmp/housekeeping.json --apply --ids H1,H4
+   ```
+
+   An open issue with the same hidden marker is updated, not duplicated. The script creates
+   the `housekeeping` label in a repo if missing. It never deletes branches or forks and
+   never closes issues; neither do you.
+4. Report what was opened or updated, one line each with the URL and assignees. List the
+   unowned ones separately so the user can pick an owner.
+
+### Step 11 — Slack nudges (only with `--act`, never unattended)
+
+Each person gets one direct message, sent **from the user's own Slack account** through the
+Slack connector, listing their issues, stale branches and idle forks. The GitHub → Slack map
+is `~/.config/ersilia/slack-people.json` (format in `references/scope.md`, *Nudges*); it
+lives outside the repo because the repo is public.
+
+1. Re-run `fetch_nudges.py` if Step 10 opened issues, so new assignees are included.
+2. Preview: `python scripts/send_nudges.py --input /tmp/nudges.json --plan --show`.
+   Show the user who gets what, any `NO SLACK ID` or `SKIP` line (not `@ersilia.io`; never
+   messaged) and the `UNOWNED` issues.
+3. Render only the people the user approves, named one by one:
+
+   ```bash
+   python scripts/send_nudges.py --input /tmp/nudges.json --render --to GemmaTuron,TiagoJanela --out /tmp/nudges_to_send.json
+   ```
+
+4. For each entry in that file: `slack_read_user_profile(user_id = <slack>)` and confirm the
+   email ends in `@ersilia.io` (skip and report otherwise), then
+   `slack_send_message(channel_id = <slack>, message = <text>)`. Send the text unchanged.
+   There is no send-to-all, and the user is not messaged on anyone else's behalf.
+
+Model-repo roll-ups go to `ersilia-os/ersilia-maintenance`. Before the first one is opened,
+check with the user that this fits how that repo is used.
+
 ---
 
 ## Things to avoid
 
 - Do not itemise model-repo (`eosXXXX`) issues/PRs — summarise them in one line.
+- Do not delete branches or forks, close issues, or open any issue without IDs the user
+  approved in this run. There is no approve-all.
 - Do not write to Airtable at all. The registry check is **report-only** — the digest reports
   drift for a human to fix; it never updates records.
 - Do not silently truncate the attention or health lists — always state the totals.
@@ -303,6 +389,8 @@ Two rules for the unattended prompt:
   publish every other week.
 - **Stop at any gate that would ask a question** (stale references, a digest already exists,
   a missing tool) and log the reason. Never pass `--force` unattended.
+- **Never pass `--act` unattended.** Housekeeping and nudges stay report-only in the
+  scheduled run; the user runs `/github-digest --act` (or Steps 10–11 alone) by hand.
 
 Test with `github-digest.sh --dry-run` before activating. If the Mac is asleep at 07:00, the
 job runs when it wakes. If it is powered off, that week is skipped

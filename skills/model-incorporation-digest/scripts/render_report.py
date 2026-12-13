@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""render_report.py — turn a month context into the internal model-incorporation digest.
+"""render_report.py — turn a month context into the model-incorporation digest.
 
     python render_report.py month-context.json --out reports/2026-08-digest.md
     python render_report.py month-context.json --out /tmp/26-08-31-models-digest.md --public
@@ -7,14 +7,20 @@
 Rendering is deterministic: everything factual comes straight out of the context JSON, so
 two runs of the same month produce the same document and nothing drifts in the retelling.
 
-The digest is internal and carries no announcement draft: what it reports is what went
-into the Hub, who made it, and what the metadata scan flagged.
+The digest carries no announcement draft: what it reports is what went into the Hub and
+who made it. ``--public`` does not change the document; it only prints the canonical
+filename that ``upload_digest.py`` requires for the copy published to the digests site.
 
 The one part that needs judgement is the per-model paragraph, and that is not invented
 here. Each model record in the JSON may carry a ``"summary"`` string, written by whoever
 runs the skill after reading the abstract; a model without one renders a visible TODO and
 the script exits non-zero. That keeps the split honest — the script never writes prose
 about a model, and an unfinished report cannot pass as a finished one.
+
+Each record must also carry a ``"fact_check"`` stamp from SKILL.md Step 3a — the paragraph
+and byline re-read against the paper and the incorporation PR by an agent that did not
+write them. Without one the digest renders under a DRAFT banner and the script exits
+non-zero; upload_digest.py refuses a file with that banner.
 
 Standard library only, and no clock unless --date is omitted.
 """
@@ -33,6 +39,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import read_json, warn  # noqa: E402
 
 TODO = "**TODO — no `summary` written for this model.**"
+
+# Printed at the top of a digest whose models have not all been through Step 3a, the
+# independent re-read of every paragraph against its sources. upload_digest.py refuses any
+# file that carries it, so an unchecked draft can be looked at but never published.
+UNCHECKED_BANNER = "**DRAFT — not fact-checked (Step 3a). Do not publish.**"
+FACT_CHECK_VERDICTS = ("confirmed", "corrected", "unverifiable")
+UNVERIFIABLE_FOOTNOTE = (
+    "† Not every claim in this row could be checked against the paper and the "
+    "incorporation record. Treat it as unconfirmed."
+)
+
+
+def is_unverifiable(record):
+    """True when Step 3a stamped ``record`` unverifiable."""
+    stamp = record.get("fact_check")
+    return isinstance(stamp, dict) and stamp.get("verdict") == "unverifiable"
 
 # The Hub's task families, in the order the digest presents them. `Task` is the category
 # over `Subtask`: Annotation covers activity and property prediction, Representation covers
@@ -149,7 +171,7 @@ def full_credit(credit):
     """Every author for a paper with five or fewer; first, last and a count beyond."""
     authors = [a["name"] for a in credit.get("authors", []) if a.get("name")]
     if not authors:
-        return "*authors unresolved — see the defects section*"
+        return "*authors unresolved*"
     if len(authors) == 1:
         return authors[0]
     if len(authors) <= 5:
@@ -188,14 +210,11 @@ def paper_link(publication):
     return f"[{raw}]({raw})" if raw else "*none*"
 
 
-def render(context, prepared_on, public=False):
+def render(context, prepared_on):
     """Build the whole digest as one markdown string.
 
-    ``public`` drops the metadata-defects section. That section lists repairs owed on
-    models that are already live and is addressed to whoever can make them, so it is
-    written for the team and does not belong on a public page. Everything else — the
-    counts, the table, the per-model paragraphs and their author credit — is the same
-    document either way, rendered from the same context.
+    The counts, the table, the per-model paragraphs and their author credit all come from
+    the context, and the same document serves the team and the public page.
     """
     models = context.get("models", [])
     lines = []
@@ -238,6 +257,7 @@ def render(context, prepared_on, public=False):
         return "\n".join(lines)
 
     # ---- one table per task category ----
+    unverifiable_rows = False
     lines.append("## The models")
     lines.append("")
     for task, records in task_groups(models):
@@ -255,12 +275,20 @@ def render(context, prepared_on, public=False):
             emoji = SUBTASK_EMOJI.get(subtask, "")
             tag = f"{emoji} {cell(subtask)}".strip()
 
+            # A model whose Publication is its own code repository has no paper at all —
+            # the LazySim similarity models of October 2026 point at ersilia-os/lazy-sim.
+            # Calling that a preprint, or linking it twice as Paper and Code, misstates it.
+            no_paper = not publication.get("doi") and same_url(
+                publication.get("raw_publication_field"), model.get("source_code")
+            )
             venue = " ".join(
                 " ".join(str(part).split())
                 for part in (publication.get("journal"), publication.get("year"))
                 if part
             )
-            if not publication.get("journal"):
+            if no_paper:
+                venue = ""
+            elif not publication.get("journal"):
                 # No container title means no journal version was deposited. Keyed on the
                 # record rather than on `Publication Type`, which is itself a field the
                 # scan flags as unreliable — eos5g6m declares "Peer reviewed" over an
@@ -275,12 +303,17 @@ def render(context, prepared_on, public=False):
             author = "<br>".join(who)
 
             what = cell(record.get("summary")) or TODO
+            # A row that Step 3a could not confirm must not read as a checked one. The
+            # event digest flags the same case with † and a footnote; so does this one.
+            if is_unverifiable(record):
+                what = f"{what} †"
+                unverifiable_rows = True
 
             # Fall back to whatever Publication holds. A record with no DOI — eos5mnx's
             # OpenReview URL — otherwise published with a Code link and no paper at all,
             # which is the one case where the paper is hardest to find by other means.
             paper = publication.get("doi_url") or publication.get("raw_publication_field")
-            links = [f"[Paper]({paper})"] if paper else []
+            links = [f"[Paper]({paper})"] if paper and not no_paper else []
             if model.get("source_code"):
                 links.append(f"[Code]({model['source_code']})")
             joined = "<br>".join(links) or "—"
@@ -288,25 +321,9 @@ def render(context, prepared_on, public=False):
             lines.append(f"| {first} | {tag} | {author} | {what} | {joined} |")
         lines.append("")
 
-    # ---- defects (internal only) ----
-    if public:
-        return "\n".join(lines)
-
-    flagged = [r for r in models if r.get("defects")]
-    lines.append("## Metadata to fix")
-    lines.append("")
-    if not flagged:
-        lines.append("Nothing flagged this month.")
-    else:
-        lines.append(
-            "Each of these is a `/model-incorporation-metadata` gap in a model already "
-            "marked live. They are listed here because whoever reads this digest can go "
-            "and fix them."
-        )
+    if unverifiable_rows:
+        lines.append(UNVERIFIABLE_FOOTNOTE)
         lines.append("")
-        for record in flagged:
-            lines.append(f"- **`{record['identifier']}`** — " + "; ".join(record["defects"]))
-    lines.append("")
 
     return "\n".join(lines)
 
@@ -322,6 +339,46 @@ def public_filename(context):
     return f"{year % 100:02d}-{month:02d}-{last_day:02d}-models-digest.md"
 
 
+def same_url(a, b):
+    """True when ``a`` and ``b`` are both set and point at the same place.
+
+    Compared loosely: scheme, ``www.``, case, a trailing ``/`` and a ``.git`` suffix are
+    ignored, because metadata written by hand varies in exactly those ways. Two missing
+    values are not "the same URL" — a record with neither field is not thereby a code repo.
+    """
+    def norm(url):
+        url = str(url or "").strip().lower()
+        url = re.sub(r"^[a-z]+://", "", url)
+        url = re.sub(r"^www\.", "", url)
+        url = url.rstrip("/")
+        return url[:-4] if url.endswith(".git") else url
+
+    return bool(norm(a)) and norm(a) == norm(b)
+
+
+def stamp_date_ok(value):
+    """True when ``value`` is a real ISO date (``2026-02-30`` is not)."""
+    try:
+        date.fromisoformat(str(value))
+    except ValueError:
+        return False
+    return True
+
+
+def fact_check_problems(records):
+    """Return one message per model whose Step 3a stamp is missing or malformed."""
+    problems = []
+    for record in records:
+        ident = record.get("identifier", "<unknown>")
+        stamp = record.get("fact_check")
+        if not isinstance(stamp, dict) or not stamp_date_ok(stamp.get("date")):
+            problems.append(f"{ident}: no fact_check stamp with a date")
+        elif stamp.get("verdict") not in FACT_CHECK_VERDICTS:
+            problems.append(f"{ident}: fact_check verdict {stamp.get('verdict')!r} is not one of "
+                            + ", ".join(FACT_CHECK_VERDICTS))
+    return problems
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("context", help="month context JSON from fetch_month_models.py")
@@ -330,13 +387,20 @@ def main(argv=None):
     parser.add_argument(
         "--public",
         action="store_true",
-        help="omit the metadata-defects section, for the copy published to the digests site",
+        help=(
+            "also print the canonical filename for the copy published to the digests site; "
+            "the document itself is the same either way"
+        ),
     )
     args = parser.parse_args(argv)
 
     context = read_json(args.context)
     prepared = args.date or date.today().isoformat()
-    body = render(context, prepared, public=args.public)
+    body = render(context, prepared)
+    unchecked = fact_check_problems(context.get("models", []))
+    if unchecked:
+        title, _, rest = body.partition("\n")
+        body = f"{title}\n\n{UNCHECKED_BANNER}\n{rest}"
 
     missing = [r["identifier"] for r in context.get("models", []) if not (r.get("summary") or "").strip()]
     Path(args.out).write_text(body + "\n", encoding="utf-8")
@@ -349,8 +413,11 @@ def main(argv=None):
 
     if missing:
         warn(f"no summary written for: {', '.join(missing)} — the report has TODO markers")
-        return 1
-    return 0
+    for problem in unchecked:
+        warn(f"not fact-checked: {problem}")
+    if unchecked:
+        warn("the digest carries a DRAFT banner — run Step 3a, stamp each model, re-render")
+    return 1 if missing or unchecked else 0
 
 
 if __name__ == "__main__":

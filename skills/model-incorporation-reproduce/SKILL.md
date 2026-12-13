@@ -393,7 +393,8 @@ Proceed according to the user's choice.
 **If reference implementation is available or user provided reference embeddings:**
 
 1. Write the 20 test molecules from `references/test_molecules.csv` to
-   `/tmp/<model_id>_eq_input.csv`.
+   `/tmp/<model_id>_eq_input.csv` (single `smiles` column; the file also has a `name` column,
+   and the model reads the first column as SMILES, so drop `name`).
 2. Run through the original code → `/tmp/<model_id>_reference_embeddings.csv`
    (one row per molecule, one column per embedding dimension, plus a `smiles` column).
    Ask the user for the exact run command if not obvious from the repo's README.
@@ -571,10 +572,15 @@ If N_generated is not stated: ask the user, suggesting N = 100.
 
 The training set is needed for novelty computation and distribution comparison.
 
-1. Check `<template>/data/` and any subdirectories for a training set file.
-2. Check `<template>/README.md` and `<template>/metadata.yml` for training data references or links.
-3. Check the paper's "Data availability" section for a download link.
-4. Search the web for the named training set if a name is mentioned in the paper.
+1. Check `<template>/model/framework/fit/training_data/` first: its `README.md` and
+   `provenance.csv` say which data the model depends on, and any stored file is there. If the
+   folder is not local, run `conda run -n eosvc eosvc download --path fit/training_data` from
+   the template root (a private `fit` needs credentials). A dependency recorded as a pointer
+   gives the URL and version to download.
+2. Check `<template>/data/` and any subdirectories for a training set file.
+3. Check `<template>/README.md` and `<template>/metadata.yml` for training data references or links.
+4. Check the paper's "Data availability" section for a download link.
+5. Search the web for the named training set if a name is mentioned in the paper.
 
 If training set found: download or use it directly, extract the SMILES column.
 
@@ -594,7 +600,7 @@ Do not fall back to a generic dataset — only use the actual training data or s
    - *Unconditional*: check the template's README for the expected input format; write a minimal
      dummy input CSV.
    - *Conditional (seed SMILES)*: ask the user for seed SMILES, or offer to use molecules from
-     `references/test_molecules.csv` as seeds.
+     `references/test_molecules.csv` as seeds (write only the `smiles` column, as in the other branches).
    - *Conditional (property target)*: ask the user what conditioning values to use.
 
 2. Run the model:
@@ -676,7 +682,8 @@ TPSA       | 72 ± 28         | 70 ± 26         | 0.49
 
 ## Reference Files
 
-- `references/test_molecules.csv` — 20 diverse drug-like molecules for equivalence checks
+- `references/test_molecules.csv` — 20 diverse drug-like molecules for equivalence checks, with
+  columns `name,smiles`; write only `smiles` to the model's input file
 - `scripts/compute_metrics.py` — annotation metric computation
 - `scripts/compute_embeddings_similarity.py` — cosine similarity for representation models
 - `scripts/compute_generative_metrics.py` — generative metrics and property distributions
@@ -686,5 +693,6 @@ TPSA       | 72 ± 28         | 70 ± 26         | 0.49
 ## Next steps
 
 > **Remaining steps:**
-> 1. Push and open a pull request from your fork to `ersilia-os/eosXXXX`
-> 2. Merge the pull request, then run `/model-incorporation-release` to confirm CI is green, check the release, deposit the paper and close the request
+> 1. Optional: run `/model-optimization` to make the model smaller without changing its outputs; it edits `install.yml` and leaves the change uncommitted, so run it before `/model-incorporation-pr`
+> 2. Run `/model-incorporation-pr` to commit, push, open the pull request and, with your approval, merge it once every check is green
+> 3. Run `/model-incorporation-release` to follow the workflows until the model is released and close the request (Ersilia maintainers also file the paper)

@@ -34,7 +34,7 @@ Ground truth is the real incorporated repo on GitHub.
 **Verify:**
 - [ ] `main.py` runs on 3 SMILES without error
 - [ ] `solubility` output values match ground truth `run_output.csv` within 1%
-- [ ] `run_columns.csv`: column `solubility`, type `float`, direction `low`
+- [ ] `run_columns.csv`: column `solubility`, type `float`, direction `high`
 - [ ] `ersilia_pack_utils` used in `main.py`
 - [ ] No checkpoints needed — `model/checkpoints/` left empty
 - [ ] `install.yml` has all deps pinned
@@ -56,5 +56,5 @@ Ground truth is the real incorporated repo on GitHub.
   _(ground truth uses `dim_`; `feat_` is the preferred prefix for new work, so either is
   acceptable here — do not fail the eval on the prefix alone)_
 - [ ] `ersilia_pack_utils` used in `main.py`
-- [ ] `model/checkpoints/macaw_chembl_trained.joblib` present and LFS-tracked
+- [ ] `model/checkpoints/macaw_chembl_trained.joblib` present and tracked by git (2.7 MB, under the 100 MiB limit), with no `access.json`
 - [ ] `install.yml` has all deps pinned

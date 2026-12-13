@@ -89,6 +89,7 @@ The most used shared drives are the following:
 
 Other shared drives include:
 
+- **[AI Incubator](https://drive.google.com/drive/folders/0AOenOjFPsX9YUk9PVA):** documentation for the AI Incubator cohort; funder one-pagers and concept notes, branding and merchandising, and the 2027 cohort's project folders.
 - **Fundraising:** documentation for philanthropic fundraising efforts
 - **[Meetings and Notes](https://drive.google.com/drive/folders/0AOkuFcLs8onAUk9PVA):** external and internal meeting notes; project tracking documents.
 - **[Platform](https://drive.google.com/drive/folders/0AEcpyMzQd-PmUk9PVA):** technology roadmap documents, hardware available, etc.
@@ -178,12 +179,13 @@ Two GUIs exist for non-experts. Do **not** use them unless strictly necessary. T
 ### GitHub best practices
 
 - Use branches and PRs. Do not commit to `main` or `master`.
-- Use semantic versioning.
+- Use semantic versioning; read the [rules for models and packages](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/developer-docs/semantic-versioning) before choosing a major, minor or patch bump.
 - Use succinct and informative commit messages.
 - Open, monitor and make suggestions for issues.
 - Keep `README` files up to date.
 - Use CI/CD (GitHub Actions) for tests and maintenance.
-- Do not store large files in GitHub. Use the `eosvc` tool to store large files in S3 buckets.
+- Do not store files of 100 MiB or more in GitHub (its hard limit). Use the `eosvc` tool to store them in S3 buckets (in a model repo, the whole folder that holds them). Do not use Git LFS.
+- In a model repo, `model/checkpoints/` stays in Git only if every file is under 100 MiB, `model/framework/fit/` goes to eosvc as soon as it holds training code or data, and weights are never downloaded at run time.
 
 ## Agent behaviour
 

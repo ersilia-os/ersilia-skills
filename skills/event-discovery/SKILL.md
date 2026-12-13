@@ -61,7 +61,8 @@ dates, deadlines, or venues** — verify each against its official page or drop 
 
 ## Reference files
 
-Read all four before starting (`recall-fixture.md` is a fifth, consumed at Step 6a):
+Read all four before starting (`recall-fixture.md` is consumed at Step 6a and
+`fact-check.md` at Step 6b):
 
 - `references/event-sources.md` — where to look per event type, how to query, **and
   the event JSON schema** you must produce. Read before any search.
@@ -73,6 +74,8 @@ Read all four before starting (`recall-fixture.md` is a fifth, consumed at Step 
 - `references/recall-fixture.md` — events the sweep must keep finding, graded at Step 6a.
   **Do not read this before sweeping**: knowing the answers would bias the sweep toward
   them, and the fixture would then only ever confirm itself.
+- `references/fact-check.md` — the independent re-read of every event at Step 6b: why it
+  exists, the checker brief, and the stamp the renderer requires. Read it at Step 6b.
 
 ---
 
@@ -103,6 +106,49 @@ partnerships, sustainability) can absorb almost anything if read loosely, so **a
 mapping to priority 4 alone is a drift candidate**. It needs a second, independent reason:
 a named community tie, or Spanish reachability. Priority 4 plus general relevance is
 not enough.
+
+### Calls from review — apply these at Step 4, before the reviewer has to
+
+Each line is a cut or a keep the reviewer made at Step 7a. They are recorded so the next
+run makes the same call itself instead of presenting the same near-misses again. When a
+review produces a new call, add it here with its date, and add one of the cut events to
+the "Must exclude" table in `references/recall-fixture.md` so the next sweep is graded on
+it. Calls already set out elsewhere in this file, such as dropping CPHIA 2026 under the
+priority-4 test, are not repeated here.
+
+**Cut — drop at Step 4:**
+
+- **MDPI / Sciforum conferences** (ISFMS, the "Electronic Conference on …" series), even
+  in Barcelona. They are low-prestige, and their pages block verification, so they only
+  ever arrive as † rows. *(2026-11-02: ISFMS 2027, ECA 2027.)*
+- **ML-conference workshops off small molecules once their call has closed.** A NeurIPS /
+  ICML / ICLR workshop on protein design, simulation or force fields leaves no action
+  after its CFP closes: the only option is to fly somewhere for a one-day workshop on a
+  tangential topic. Workshops centred on small-molecule drug discovery stay in.
+  *(2026-11-02: SIMBIOCHEM II, GEM.)*
+- **Viral, biosecurity and pandemic-preparedness meetings**, even when held in an LMIC.
+  None of them cover the priority pathogens, and 🌍 does not rescue an off-mission topic.
+  *(2026-11-02: Keystone J2-2028, Hanoi.)*
+- **Academic global-health consortium meetings with no drug-discovery content.** These
+  are partnership or leadership gatherings such as CUGH, especially once their abstract
+  call has closed. *(2026-11-02: CUGH Lima 2027.)*
+- **Wet-lab medicinal-chemistry short courses** with no computational content, such as the
+  EFMC short courses. They train bench workflows Ersilia does not run. *(2026-12-03: 21st
+  EFMC Short Course, Direct-to-Biology.)*
+
+**Kept — do not over-apply the cuts:**
+
+- **Industry informatics and screening expos with an AI-for-drug-discovery track** stay at
+  `Low` / `watch`. *(2026-11-02: Bio-IT World 2027, SLAS Europe 2027.)*
+- **AI-in-biology conferences with no drug-discovery track** stay at `Low`, when they are
+  reachable. *(2026-11-02: ISCB UK 2027.)*
+- **Spanish society congresses on infectious disease or biotech** stay at `Low` / `watch` on
+  Spanish reachability, even when clinical or partnering-led. *(2026-12-03: SEIMC 2027,
+  BIOSPAIN 2027.)*
+- **Flagship microbiology meetings with AMR content** stay at `Low` / `watch`.
+  *(2026-12-03: ASM Microbe 2027.)*
+- **Barcelona life-science ecosystem weeks** stay on Spanish reachability, under the
+  priority-4 test. *(2026-11-02: Barcelona Health Innovation Week 2027.)*
 
 ### When someone asks "did we catch this event?"
 
@@ -513,6 +559,41 @@ existing. A check that fails on legitimate misses is one people learn to bypass.
   entry with the next edition of that series or another event exercising the same lever.
   Left alone, the fixture becomes a list of false alarms.
 
+### Step 6b — Fact-check every event (independent re-read)
+
+**Every event that will appear in the report is re-read against its official page by a
+fresh agent that did not find it.** Step 3's verification is done by whoever ran the
+sweep, and that agent writes the prose while it searches. On 2026-12-03 every event had
+passed Step 3, and an independent re-read still changed 17 of 25: claims in
+`why_ersilia` that no page made ("no drug-discovery track" where there was one), fees and
+deadlines left `Unknown` that the organiser publishes, a wrong abstract deadline, an end
+date taken from an aggregator, and support offers that had already closed.
+`references/fact-check.md` has the full list, the checker brief and the procedure.
+
+```bash
+python scripts/prepare_fact_check.py --in /tmp/events_clean.json --out-dir /tmp/factcheck
+```
+
+1. Launch one **fresh general-purpose agent per batch, in parallel**, with the brief in
+   `references/fact-check.md`, verbatim. Not a fork: it would inherit the sweep's
+   assumptions. Cap each at 8 `WebSearch` calls.
+2. Apply every correction to **`/tmp/events_pool.json`**, never to the rendered report,
+   and give each event its `fact_check` stamp (`confirmed` / `corrected` /
+   `unverifiable`). An unsupported claim is removed or softened, not kept because it is
+   probably true. An `unverifiable` event gets `verified: false`.
+3. Re-run Step 6 (and 6a) so `/tmp/events_clean.json` carries the fixes.
+
+**Enforced:** `render_report.py` refuses to render any event without a dated stamp, or one
+stamped `unverifiable` that still claims `verified: true`. `--skip-fact-check` renders
+unstamped events anyway with a ⚠️ line in the header; use it only when the checkers
+genuinely could not run, and say why at Step 7a. It never overrides the second check, which
+is a data error rather than a skipped step. `python scripts/selftest_fact_check.py` covers
+the gate and the batching, with synthetic events and no network; run it after touching
+either script.
+
+The checkers run on the cleaned set, not the pool, because only what is about to be
+published needs checking, and after the ledger the cleaned set is the small one.
+
 ### Step 7 — Render the report (script) + summarise
 
 ```bash
@@ -587,7 +668,7 @@ Step 9 posts to a team channel. Neither can be cleanly retracted — the Slack M
 available here has **no edit-message tool**, so a wrong number in the alert
 cannot be corrected in place, only superseded by a later report.
 
-Three things are the user's call at this gate, not the skill's:
+These are the user's call at this gate, not the skill's:
 
 - **A run with zero new events.** Publish an empty report as a "nothing new this
   month" signal, or skip this cycle. There is no automatic rule — ask.
@@ -597,6 +678,9 @@ Three things are the user's call at this gate, not the skill's:
 - **The recall-fixture result** (Step 6a): the found/missed count, each missed entry with
   the lever that should have caught it, and any row flagged as expired. A miss is not a
   reason to withhold the report — it is a reason to look at that axis before the next run.
+- **The fact-check result** (Step 6b): how many events were confirmed, corrected and left
+  unverifiable, and every correction that changes what a reader would do — a deadline, a
+  fee, a closed bursary, a claim removed. Minor wording fixes can be counted, not listed.
 - **Every human-sourced link that did not become an event.** List them in the
   in-chat summary — never in the published report — in two groups:
   - **Leads** — organisation or programme pages with no specific convening found
@@ -609,6 +693,18 @@ Three things are the user's call at this gate, not the skill's:
   participation test: it keeps a teammate's contribution from vanishing silently, and
   it is the user — not the skill — who overrules a judgement call. Say `none` when
   there were none, so its absence never reads as an omission.
+
+**When the user cuts or keeps events at this gate, record the call** in "Calls from review"
+under Not in scope, and add a cut event to the fixture's "Must exclude" table. **Do not
+put cut events in the ledger.** The ledger would only hide that one edition, and the next
+edition would come back unjudged. Leaving cut events out of the ledger means the next
+sweep meets them again, Step 4 has to drop them by rule, and the fixture checks that it
+did.
+
+**So a cut is applied to the data, not the report.** Delete the event from
+`/tmp/events_pool.json`, re-run Step 6, and re-render. Step 8 records everything in
+`/tmp/events_clean.json` as published, so an event removed only from the rendered markdown
+would still be ledgered, and the next sweep would hide it instead of testing the cut rule.
 
 If the user declines, keep the local file and stop. Do not partially publish —
 never run Step 8 without Step 9, or the report goes live silently.
@@ -631,7 +727,7 @@ REMOTE_PATH="events/$(basename "$REPORT")"
 
 # If a file already exists at that path, its blob sha is required to overwrite it.
 # Suppressing stderr is safe *here* (unlike Step 0): see the note below.
-SHA=$(gh api "repos/ersilia-os/digests/contents/$REMOTE_PATH" --jq .sha 2>/dev/null)
+SHA=$(gh api "repos/ersilia-os/digests/contents/$REMOTE_PATH" --jq .sha 2>/dev/null) || SHA=""
 
 gh api -X PUT "repos/ersilia-os/digests/contents/$REMOTE_PATH" \
   -f message="Add $(basename "$REPORT") (event discovery report)" \
@@ -647,6 +743,10 @@ gh api -X PUT "repos/ersilia-os/digests/contents/$REMOTE_PATH" \
   error if that was the real cause. There is no silent-wrong-outcome path. In
   Step 0 the same suppression is genuinely dangerous, because an empty result is
   a valid "nothing published yet" answer that lets the run proceed.
+- **The `|| SHA=""` is load-bearing.** On a 404, `gh api` prints the error body to
+  *stdout*, not stderr, so `2>/dev/null` alone leaves `$SHA` holding a JSON error
+  object, and the `PUT` then sends it as `sha`. On 2026-11-02 GitHub ignored it only
+  because the file was new. `gh` exits non-zero on a 404, so the fallback resets `$SHA`.
 - `base64` has no portable no-wrap flag — `-w0` is GNU-only and errors on
   macOS/BSD. `base64 < "$REPORT" | tr -d '\n'` works on both; keep it that way.
 - If `$SHA` came back non-empty, you're overwriting an existing remote report —
@@ -661,7 +761,7 @@ gh api -X PUT "repos/ersilia-os/digests/contents/$REMOTE_PATH" \
 
   ```bash
   python scripts/update_ledger.py --in /tmp/events_clean.json \
-    --ledger ~/.ersilia/events_seen.json --first-seen <YY-MM-DD of the report>
+    --ledger ~/.ersilia/events_seen.json --first-seen <YYYY-MM-DD of the report>
   ```
 
   This is what stops next month's digest repeating this month's list. It is idempotent, so
@@ -844,18 +944,22 @@ the tie-breaker between *attend* and *scout*, not a filter that removes top meth
 
 ## Cadence
 
-**Monthly, on the first Friday, invoked manually.** There is deliberately no
-cron job: the user runs the skill from a standing calendar reminder, because
-every report is reviewed before it is published (Step 7a) and an unattended run
-would have nothing to gate on.
+**Monthly, on the first weekday of the month, invoked manually.** That is the 1st,
+or the following Monday when the 1st falls on a weekend. It was the first Friday until
+2026-11-02, when it moved so that it shares a reminder with
+`model-incorporation-digest`: by the first weekday the previous month is complete.
+There is deliberately no cron job. The user runs both skills from one standing calendar
+reminder (RRULE `FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1`), because every report is
+reviewed before it is published (Step 7a) and an unattended run would have nothing to
+gate on. Intervals between first weekdays run 28–33 days, so Step 0's 20-day guard
+still clears every scheduled run.
 
 Do **not** offer to automate this with `/schedule`. Beyond the review gate,
-"first Friday" is not expressible in cron: in Vixie cron, when both
+"first weekday" is not expressible in cron: in Vixie cron, when both
 day-of-month and day-of-week are restricted they combine as **OR**, not AND, so
-`0 8 1-7 * 5` fires on the 1st–7th *and* on every Friday. Automating it
-correctly would need a Friday-only schedule plus a
-`[ "$(date +%-d)" -le 7 ] || exit 0` guard in the command — complexity with no
-payoff while a human is reviewing each run anyway.
+`0 8 1-3 * 1-5` fires on the 1st–3rd *and* on every weekday. Automating it
+correctly would need a weekday-only schedule plus a guard in the command —
+complexity with no payoff while a human is reviewing each run anyway.
 
 Because the cadence is monthly and Step 6 drops already-seen events, a typical
 run surfaces **few** events — often a handful, sometimes none. That is the

@@ -23,7 +23,7 @@ import json
 import argparse
 import pandas as pd
 from rdkit import Chem
-from rdkit.Chem import RDConfig, rdMolDescriptors as rdMD
+from rdkit.Chem import Descriptors, RDConfig
 
 sys.path.append(os.path.join(RDConfig.RDContribDir, "SA_Score"))
 try:
@@ -74,7 +74,8 @@ def main():
         return pd.Series([fn(m) if m is not None else None for m in mols], index=df.index)
 
     if "max_mw" in filt:
-        mw = mol_metric(lambda m: rdMD.CalcExactMolWt(m))
+        # average MW (Descriptors.MolWt), as in drug_criteria and the Ro5 references
+        mw = mol_metric(lambda m: Descriptors.MolWt(m))
         k = mw <= filt["max_mw"]; drops["mw>%.0f" % filt["max_mw"]] = int((keep & ~k).sum()); keep &= k
     if "max_halogens" in filt:
         h = mol_metric(n_halogens)
@@ -88,8 +89,9 @@ def main():
     if filt.get("drop_pains") or filt.get("drop_brenk"):
         from drug_criteria import structural_alerts
         cats = tuple(c for c, on in (("PAINS", filt.get("drop_pains")), ("BRENK", filt.get("drop_brenk"))) if on)
+        # structural_alerts() returns {catalog: first-match description}, empty when clean.
         has_alert = pd.Series(
-            [bool(structural_alerts(s, catalogs=cats).get("alerts")) if m is not None else False
+            [bool(structural_alerts(s, catalogs=cats)) if m is not None else False
              for s, m in zip(df[smi_col], mols)], index=df.index)
         k = ~has_alert; drops["%s alert" % "/".join(cats)] = int((keep & ~k).sum()); keep &= k
 

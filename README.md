@@ -22,29 +22,34 @@ Each set of skills is designed to help us achieve one of these three goals. Some
 | stylia-plotting | Documents how to create Python plots using the `stylia` package — Ersilia's matplotlib wrapper for publication-ready figures. |
 | event-discovery | Discover interesting events for Ersilia and write a summarised report. Classify between categories: local/global, science/philanthropy, etc. |
 | html-formatting | Style any HTML into the recognisable Ersilia look and feel, and improve its UX at the same time.|
-| airtable-sync | Keeps the Ersilia Content Airtable (repositories, publications, blog posts) in step with GitHub, OpenAlex and Medium, for the stats site. Writes only what you approve. |
+| org-context | Keeps the agent-context files short, true and consistent. |
 
 ### 2. Ersilia Model Hub Growth
 
 Several of these skills are designed to be chained together as part of a larger workflow rather than run in isolation:
 
-- **Model incorporation pipeline** — `model-incorporation-request`, `model-incorporation-metadata`, `model-incorporation-code`, `model-incorporation-reproduce`, and `model-incorporation-release` cover the full lifecycle of bringing a new model into the Hub, from opening the initial request, through verifying it reproduces the original paper's results, to releasing it once the PR is merged. They are meant to be run in sequence, with `model-incorporation-digest` summarising the month's completed incorporations afterwards.
-- **Hub maintenance workflow** — `model-discovery`, `ersilia-model-test`, `model-monitoring`, `model-fixing`, and `github-digest` work together as a recurring maintenance loop: discovering new candidate models, testing them before incorporation, monitoring the state of models and stored data, fixing what fails, and digesting GitHub activity to keep track of it all. We recommend running these as a bundled workflow rather than as standalone skills.
+- **Model incorporation pipeline** — `model-incorporation-request`, `model-incorporation-metadata`, `model-incorporation-code`, the optional `model-incorporation-reproduce` and `model-optimization`, `model-incorporation-pr`, and `model-incorporation-release` cover the full lifecycle of bringing a new model into the Hub, from opening the initial request, through verifying it reproduces the original paper's results, optionally making it smaller, and submitting the pull request, to following its release once the PR is merged. They are meant to be run in sequence, with `model-incorporation-digest` summarising the month's completed incorporations afterwards.
+- **Hub maintenance workflow** — `ersilia-model-test`, `model-monitoring`, `model-precalculation`, `model-fixing`, and `github-digest` work together as a recurring maintenance loop: testing models before incorporation, monitoring the state of models and stored data, tracking the precalculations each new model version needs, fixing what fails, and digesting GitHub activity to keep track of it all. We recommend running these as a bundled workflow rather than as standalone skills.
 
 | Name | Skill |
 |------|-------|
 | model-incorporation-request | Opens a model request issue on `ersilia-os/ersilia`. |
 | model-incorporation-metadata | Fills in `metadata.yml` from the paper and source repo. |
-| model-incorporation-code | Wires the model code into the Ersilia template. |
+| model-incorporation-code | Wires the model code into the Ersilia template, and records the training data and its data licence in `fit/training_data/` (eosvc), asking the user to approve each finding. Also backfills the record for models already in the Hub. |
 | model-incorporation-reproduce | Verifies model outcomes/performance matches the original work. |
-| model-incorporation-release | After the merge: checks CI is green, verifies or creates the release, deposits the paper in Drive, closes the request. |
+| model-incorporation-pr | Commits a finished model incorporation and opens the pull request to `ersilia-os/<model_id>`. Asks for approval before pushing, reports the PR checks and merges once authorized. |
+| model-incorporation-release | Last step of the incorporation pipeline. After the model's PR is merged into ersilia-os/eosXXXX, it follows the workflows until the model is released and closes the request. |
 | repository-auditing | Audits a repository to make sure it abides by Ersilia's standards. |
 | ersilia-model-test | Tests an Ersilia Model Hub model before hub incorporation. |
 | model-monitoring | Track pending models, stored data, etc |
+| model-precalculation | Show which precalculations each model snapshot still needs (from the Airtable Precalculations table), check this computer, and update statuses after verifying the results in isaura. |
 | model-fixing | When a model fails a test, reviews where it failed and fixes it automatically. |
-| github-digest | Tracks open issues and produces summaries for tech-tracking meetings. |
+| model-gpu | Adapts a model to also run on GPU: template run.sh switching on `ERSILIA_DEVICE`, `main_gpu.py`, and a `gpu:` section in `install.yml`. |
+| github-digest | Weekly digest of issues and PRs, Airtable registry drift, and housekeeping (stale branches, forks); opens housekeeping issues on approval. |
 | github-inbox-zero | Walks you through your own GitHub backlog (notifications, stale PRs and issues, leftover branches) and runs only the cleanups you approve. |
 | model-incorporation-digest | Monthly digest of the models incorporated into the Hub, crediting each model's original authors. |
+| model-optimization | Makes an Ersilia Model Hub model smaller without changing its outputs, verifies it with exact output gates, a served-model run and ersilia test --shallow, and opens a PR on the model repository with the size comparison. |
+| model-speedup | Makes an Ersilia Model Hub model faster, and stops its memory from growing with the input, without changing its outputs; checks outputs stay identical, verifies the served model and runs ersilia test --shallow. |
 
 ### 3. Improve scientific literacy
 
@@ -53,7 +58,7 @@ Several of these skills are designed to be chained together as part of a larger 
 | literature-review | Given a topic, offers a structured review of the literature, surfacing relevant research/review papers alongside potential ML models and datasets that could be included in Ersilia. |
 | literature-digest | Produces a weekly literature digest for Ersilia. |
 | molecule-auditing | Audits small molecules suggested in Ersilia's screening and scores them according to parameters of interest. |
-| paper-to-model-assesment | Summarize a given paper and put it in context of Ersilia’s interests. |
+| paper-to-model-assessment | Summarize a given paper and put it in context of Ersilia’s interests. |
 | peer-reviewing | Emulate a peer review and suggest how to address changes. |
 
 ---
@@ -77,7 +82,7 @@ allowed-tools: [Read, Write, WebFetch, Bash, ...]
 
 **Body** — the workflow Claude follows: argument parsing, step-by-step instructions, output format, and any important rules or constraints.
 
-The `references/` folder holds supporting files that the skill reads using the `Read` tool at runtime — for example, a brand guidelines document for the `branding` skill, or a metadata vocabulary for `model-incorporation`.
+The `references/` folder holds supporting files that the skill reads using the `Read` tool at runtime — for example, brand guidelines or a metadata vocabulary.
 
 ---
 
@@ -92,6 +97,8 @@ bash setup.sh
 ```
 
 This creates a symlink in `~/.claude/skills/` for each skill folder, so skills are immediately available as slash commands in Claude Code. Any personal skills you already have there are left untouched. A `post-merge` git hook is also installed, so whenever you `git pull` and new skills are added, they are linked automatically — no manual re-run needed.
+
+`setup.sh` also adds one line, `@<this repo>/config/CLAUDE.md`, to your `~/.claude/CLAUDE.md`, so every Claude Code session loads Ersilia's org-wide context (who we are, where things live, how agents should behave). The rest of that file is yours and is left alone. The `org-context` skill keeps `config/CLAUDE.md` and the repository templates' `CLAUDE.md` files up to date.
 
 ### Remote plugin (read-only access)
 
@@ -108,9 +115,9 @@ If you only need to use the skills without a local clone, add this to your Claud
 Once installed, skills are available as slash commands in any Claude Code session. For example:
 
 ```
-/model-incorporation https://github.com/org/model-repo --paper https://doi.org/...
+/model-incorporation-request https://github.com/org/model-repo --paper https://doi.org/...
 /literature-review "graph neural networks for antimicrobial resistance" --since 2022
-/email-drafting "pitch to a potential funder" --to "Gates Foundation"
+/event-discovery
 ```
 
 ---
