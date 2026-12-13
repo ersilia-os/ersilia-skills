@@ -53,6 +53,13 @@
       "kind": "code",
       "change": "plan_cleanup.py adds a ci:<repo> flag when a repo has >= notifications.ci_flag_min_threads (5) CI notices; the threads are still proposed as done.",
       "fixture": "notifications"
+    },
+    {
+      "n": 8,
+      "date": "2026-12-09",
+      "feedback": "Show me the items of each step in a table before asking.",
+      "kind": "process",
+      "change": "SKILL.md step 3: every step is shown as a markdown table (#, repo, item, why, proposed action) before the question; steps over about 40 items use one row per repo and range."
     }
   ]
 }

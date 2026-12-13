@@ -83,14 +83,15 @@ Comments are short and plain, and written in the user's voice. Don't use emojis,
 For each step `k`:
 
 1. `python render_plan.py --step k`.
-2. Explain the step in two or three plain sentences: what the items are, why they are proposed, and anything worth a second look. Notification steps are shown grouped by repo with item ranges. Point out the biggest groups and anything surprising, for example a mention that is still unread.
-3. Ask with `AskUserQuestion`:
+2. Show the items as a markdown table in your message, before you ask anything: one row per item, with the columns `#`, repo, item (title with its issue or PR number, or the branch name), why, and proposed action. The user decides from this table, so never replace it with a prose summary or with ranges alone. When a step has more than about 40 items, use one row per repo and item range instead, and offer the full table.
+3. Explain the step in two or three plain sentences: what the items are, why they are proposed, and anything worth a second look. Point out the biggest groups and anything surprising, for example a mention that is still unread.
+4. Ask with `AskUserQuestion`:
    - **Approve all**: every item in the step, each with its proposed action.
    - **Approve some**: the user gives numbers or ranges, for example `1-47,105`.
    - **Change the action**: for example "done instead of unsubscribe for 160-335", or a different action or comment for one item. Write the override into `judgements.json` (one entry per item number), show the result, and ask again.
    - **Skip this step**.
    - **Keep for good** (issues, PRs, branches, and notifications about an issue or PR): never proposed again. Ask for a one-line reason.
-4. Flags are report only. Show them, and ask whether any of them should become a rule.
+5. Flags are report only. Show them, and ask whether any of them should become a rule.
 
 Keep each message short. Don't show the next step until the current one is answered.
 
