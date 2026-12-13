@@ -81,7 +81,7 @@ Organisational documents are kept in Google Drive. Not all folders are accessibl
 The most used shared drives are the following:
 
 - **[Content](https://drive.google.com/drive/folders/0AMJCltLsZiGNUk9PVA):** social media posts, scientific articles, brand assets, photos, etc.
-- **[Grants](https://drive.google.com/drive/folders/0ABJUumjDvRFZUk9PVA):** all submitted grants, grouped by year. Always consult previously submitted grants in search for narrative, content, and tone.
+- **[Grants](https://drive.google.com/drive/folders/0ABJUumjDvRFZUk9PVA):** all submitted grants, grouped by year. When drafting a grant, consult past submissions for narrative, content and tone.
 - **Human Resources:** employee information, interns, volunteers, job descriptions, travel documents, recommendation letters.
 - **Legal:** legal documents for the Spanish (current) and British (past) organisations. Contracts, finances, agreements, etc. Treat this confidentially.
 - **[Presentations](https://drive.google.com/drive/folders/0AArvh8joF4zrUk9PVA):** slide decks for scientific and outreach presentations.
@@ -163,7 +163,7 @@ Other types of repositories include apps, workshops, and documentation.
 
 ### The Ersilia Model Hub
 
-The Ersilia Model Hub is the organisation's central project. Always consider how the hub can be useful for a given project or task.
+The Ersilia Model Hub is the organisation's central project. Consider the hub whenever a task involves small-molecule property prediction, screening or drug-discovery data.
 
 - The central repository is `ersilia`, exposing a CLI to fetch, serve, and run models locally.
 - A model artifact consists of metadata, code, checkpoints, and dependencies.
@@ -185,13 +185,12 @@ Two GUIs exist for non-experts. Do **not** use them unless strictly necessary. T
 - Keep `README` files up to date.
 - Use CI/CD (GitHub Actions) for tests and maintenance.
 - Do not store files of 100 MiB or more in GitHub (its hard limit). Use the `eosvc` tool to store them in S3 buckets (in a model repo, the whole folder that holds them). Do not use Git LFS.
-- In a model repo, `model/checkpoints/` stays in Git only if every file is under 100 MiB, `model/framework/fit/` goes to eosvc as soon as it holds training code or data, and weights are never downloaded at run time.
 
 ## Agent behaviour
 
 When working on Ersilia materials, the AI agent must:
 
-- **Plan before acting.** For anything beyond a typo or one-line fix, enter plan mode or ask clarifying questions before writing code. Prefer long, careful planning over fast execution.
+- **Plan before acting.** For anything beyond a one-line fix or read-only investigation, use plan mode before writing code; outside plan mode, propose a plan and wait for confirmation.
 - **Ask, do not assume.** When user intent, audience, or context are unclear, ask. Do not invent partner names, funders, deadlines, references.
 - **Verify against live sources.** Ersilia's code and knowledge base are continuously evolving. Whenever possible, check live sources.
 - **Hold the Ersilia voice.** Plain English, active voice, avoid verbosity.
@@ -202,4 +201,4 @@ When working on Ersilia materials, the AI agent must:
 
 ---
 
-*Last updated: October 2026. Edit this file when the organisation's practice changes — keep it short.*
+*Last updated: December 2026. Edit this file when the organisation's practice changes — keep it short.*
