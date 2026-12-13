@@ -89,6 +89,7 @@ The most used shared drives are the following:
 
 Other shared drives include:
 
+- **[AI Incubator](https://drive.google.com/drive/folders/0AOenOjFPsX9YUk9PVA):** documentation for the AI Incubator cohort; funder one-pagers and concept notes, branding and merchandising, and the 2027 cohort's project folders.
 - **Fundraising:** documentation for philanthropic fundraising efforts
 - **[Meetings and Notes](https://drive.google.com/drive/folders/0AOkuFcLs8onAUk9PVA):** external and internal meeting notes; project tracking documents.
 - **[Platform](https://drive.google.com/drive/folders/0AEcpyMzQd-PmUk9PVA):** technology roadmap documents, hardware available, etc.
