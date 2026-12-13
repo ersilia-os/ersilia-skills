@@ -97,10 +97,14 @@ Other shared drives include:
 
 ### Airtable
 
-Access to Airtable is restricted to some members. There are two main bases:
+Access to Airtable is restricted to some members. The main bases are:
 
-- **Ersilia Content:** registry of partner organisations, contacts, grants, donations, publications, projects, etc. Useful to collect organisational statistics.
+- **Ersilia Content:** registry of established partner organisations, contacts, grants, donations, publications, projects, etc. Useful to collect organisational statistics.
 - **Ersilia Model Hub:** model metadata in a tabular form. This mirrors the metadata available in model repositories.
+- **Partner Tracker:** prospective partners for outreach, with focus area, region, contact and engagement status.
+- **Fundraising:** funders, grant opportunities, and follow-up on each funder interaction.
+- **Social Media Calendar:** planned and published social media posts with their metrics, newsletter statistics, and quarterly LinkedIn page statistics.
+- **models:** metadata for the models built in the H3D project (assay, threshold, training and validation data, performance).
 
 ## External resources
 
