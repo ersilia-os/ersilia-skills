@@ -144,6 +144,27 @@
       "kind": "rule",
       "change": "rules.json hooks: the main-branch action matches commit or push to main/master.",
       "fixture": "hook-candidates"
+    },
+    {
+      "n": 20,
+      "date": "2026-12-14",
+      "feedback": "Merge the PRs; I don't want to leave them open.",
+      "kind": "process",
+      "change": "SKILL.md Step 7: merge only on the user's request in this run, after checks pass, squash with branch deletion, never --admin; push _state.json to the org PR before merging it."
+    },
+    {
+      "n": 21,
+      "date": "2026-12-14",
+      "feedback": "(observed in run) gh pr create failed on eos-template: the template repo has no no-release label.",
+      "kind": "process",
+      "change": "SKILL.md Step 7: no version label on eos-template PRs; its label and model-test checks skip in the template repo."
+    },
+    {
+      "n": 22,
+      "date": "2026-12-14",
+      "feedback": "(observed in run) run_prompt_audit.py started with a shell & died after three files; mod was never audited.",
+      "kind": "process",
+      "change": "SKILL.md Step 4: run the audit as a tracked background task, never with &; re-run missing files with --only."
     }
   ]
 }
