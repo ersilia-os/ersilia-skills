@@ -60,6 +60,13 @@
       "kind": "code",
       "change": "One rule for where code lives (a script is one command; shared logic in scripts/lib). Detector scores: one plan (plan.json: sections, passages, windows) and one results file (plan.results.jsonl) for the document, the same model as the known-text controls; the per-tool summary is computed when read. web_detectors.py prepare is gone (segments.py); browser_detect.py and api_detectors.py scan the passages by default and take --chunks S,W for the other splits. Each detector has a 'use' field. Outputs checked identical on all cases and the real draft.",
       "fixture": "web-only"
+    },
+    {
+      "n": 9,
+      "date": "2026-12-13",
+      "feedback": "Live run on an npj Drug Discovery perspective (2026-12-13): Scribbr showed no text box and Plagiarism Checker X hung after two passages at its free limit, so the browser run had to be stopped.",
+      "kind": "marker",
+      "change": "web_detectors.json v10: scribbr use login (free page now needs an account); plagiarismcheckerx automation status records the two-scan free limit and the silent stall, so future runs scan it early and expect partial coverage"
     }
   ]
 }

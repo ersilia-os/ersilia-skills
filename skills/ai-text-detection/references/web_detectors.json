@@ -1,6 +1,6 @@
 {
   "_about": "The skill's statistical layer: web AI-text detectors it runs through Claude in Chrome, in the user's own browser session, chunk by chunk. 'weight' says how grade.py treats a tool: 'validated' tools have independent evidence of a low false-positive rate and can count as a line of evidence; 'context' tools are reported but never raise the verdict above weak. Free-tier limits change: read them on the page, never work around them. Pasting text into these sites uploads it: only for text the user owns or co-authors, or public text (references/web_detectors_guide.md, section 1).",
-  "version": 9,
+  "version": 10,
   "tools": [
     {
       "id": "pangram",
@@ -121,13 +121,13 @@
       "name": "Scribbr AI Detector",
       "url": "https://www.scribbr.com/ai-detector/",
       "weight": "context",
-      "use": "unattended",
+      "use": "login",
       "evidence": "No independent peer-reviewed low-FPR evidence found.",
       "read": "Record the share reported as AI (0-1).",
       "max_words": 1200,
       "automation": {
-        "checked": "2026-11-16",
-        "status": "cookie dialog has 'Only functional cookies' (declined); the detector is QuillBot's, embedded in a frame from quillbot.scribbr.com"
+        "checked": "2026-12-13",
+        "status": "the free page no longer offers a text box without an account: browser_detect.py reports no-input. Was unattended until 2026-11-16; set to login until the free detector returns."
       },
       "parse": {
         "score": "([\\d.]+)\\s*%\\s*of text is\\s*likely AI",
@@ -489,8 +489,8 @@
       "min_words": 100,
       "max_words": 1200,
       "automation": {
-        "checked": "2026-11-17",
-        "status": "runs without login or CAPTCHA. Passed the known-text test (2026-11-17): 0 of 56 human texts flagged (general, same field, shuffled), 7 of 10 AI texts caught, AUROC 0.89; it misses AI-polished text (0 of 3). Counted by evidence.py"
+        "checked": "2026-12-13",
+        "status": "runs without login or CAPTCHA, but the free tier stops after about two scans in one session: on 2026-12-13 it scanned P2 and P3 and then hung with no verdict and no limit message, and the run had to be stopped. Scan it early, or expect partial coverage. Passed the known-text test (2026-11-17): 0 of 56 human texts flagged (general, same field, shuffled), 7 of 10 AI texts caught, AUROC 0.89; it misses AI-polished text (0 of 3). Counted by evidence.py"
       },
       "parse": {
         "score": "Human Written:\\s*([\\d.]+)\\s*%",
