@@ -224,7 +224,9 @@ Read the four files in full (`/tmp/org_context/files/<id>.md`), `checks.json`,
    repository: rules the template already breaks, outdated forceful wording, links that
    don't point where they say. Fold what the scripts missed into your own findings, with
    edits; ignore what they already cover. If it prints `SKIPPED`, say in your reply that
-   the audit didn't run.
+   the audit didn't run. It takes minutes per file: start it as a tracked background
+   task (the Bash tool's background mode), never with a shell `&`, which dies with the
+   shell and leaves files unaudited. Re-run a missing file with `--only <id>`.
 
 Hold the Ersilia voice in every `replace`: plain, active, concise, British or American
 kept consistent with the file. Never invent repos, skills, people or policies; if a fix
@@ -272,7 +274,11 @@ a PR. Only on yes:
 - Commit message: `Revise CLAUDE.md: <short summary>`, plus the attribution lines the
   session requires.
 - PR title the same; body lists the applied IDs with their one-line titles.
-- Report the PR URL. Never merge.
+- eos-template: add no version label. The template repo has no `semver:*` or
+  `no-release` labels, and its label and model-test checks skip there.
+- Report the PR URL. Merge only if the user asks in this run, once checks pass
+  (`gh pr merge --squash --delete-branch`); never with `--admin`. Before merging the
+  org-file PR, run `--mark-reviewed` (Step 8) and push `_state.json` to it.
 
 ### Step 8 — Feedback and record the review
 
