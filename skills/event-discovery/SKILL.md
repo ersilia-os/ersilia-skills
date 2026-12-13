@@ -10,7 +10,7 @@ description: >
   "what events should Ersilia attend", "event digest", "discover workshops",
   "any hackathons or fellowships", "events on <topic/region>". Always use this skill
   for Ersilia event-discovery requests, even if the ask is phrased casually.
-argument-hint: [focus] [--from <date>] [--to <date>] [--out <path>] [--force]
+argument-hint: "[focus] [--from <date>] [--to <date>] [--out <path>] [--force]"
 allowed-tools: [Read, Write, Bash, WebSearch, WebFetch, AskUserQuestion, slack_search_channels, slack_read_channel, slack_read_user_profile, slack_send_message]
 ---
 

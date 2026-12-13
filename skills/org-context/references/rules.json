@@ -159,8 +159,16 @@
   "connectors": {
     "drive_section": "Google Drive",
     "airtable_section": "Airtable",
-    "drive_ignore": [],
-    "airtable_ignore": []
+    "drive_ignore": [
+      "GitHub",
+      "Resources"
+    ],
+    "airtable_ignore": [
+      "AIIncubatorSurvey25",
+      "5yAnniversary",
+      "AI Incubator 2027 ",
+      "UB-CeDD Workshop Oct 2026"
+    ]
   },
   "bloat": {
     "tree_markers": [
