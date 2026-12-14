@@ -4,6 +4,19 @@ This file is an **orientation layer, not a runbook.** It tells the agent who Ers
 
 These instructions are kept short and revised whenever the organisation's practice changes.
 
+## Agent behaviour
+
+When working on Ersilia materials, the AI agent must:
+
+- **Plan before acting.** For anything beyond a one-line fix or read-only investigation, use plan mode before writing code; outside plan mode, propose a plan and wait for confirmation.
+- **Ask, do not assume.** When user intent, audience, or context are unclear, ask. Do not invent partner names, funders, deadlines, references.
+- **Verify against live sources.** Ersilia's code and knowledge base are continuously evolving. Whenever possible, check live sources.
+- **Hold the Ersilia voice.** Plain English, active voice, avoid verbosity.
+- **Default to confidentiality.** Drive content, partner contact details, unreleased manuscripts, salary data and API keys must never reach a public artefact (commit, blog, slide, social post).
+- **Default to open source.** Prefer free/open tools. If a closed dependency is unavoidable, document the reason.
+- **Use Ersilia skills.** Check [ersilia-skills](https://github.com/ersilia-os/ersilia-skills) for a skill before building a workflow from scratch.
+- **Improve the skills you use.** When a skill gets something wrong, misses a case, or the user corrects it, suggest a concrete change to that skill and offer to open a PR on ersilia-skills.
+
 ## About Ersilia
 
 Ersilia is a Catalan non-profit Foundation (*Fundació Ersilia Open Source Initiative*) supporting infectious disease research in the Global South through data science and AI. Ersilia is a small team based in Barcelona, Spain.
@@ -90,7 +103,7 @@ The most used shared drives are the following:
 Other shared drives include:
 
 - **[AI Incubator](https://drive.google.com/drive/folders/0AOenOjFPsX9YUk9PVA):** documentation for the AI Incubator cohort; funder one-pagers and concept notes, branding and merchandising, and the 2027 cohort's project folders.
-- **Fundraising:** documentation for philanthropic fundraising efforts
+- **Fundraising:** documentation for philanthropic fundraising efforts.
 - **[Meetings and Notes](https://drive.google.com/drive/folders/0AOkuFcLs8onAUk9PVA):** external and internal meeting notes; project tracking documents.
 - **[Platform](https://drive.google.com/drive/folders/0AEcpyMzQd-PmUk9PVA):** technology roadmap documents, hardware available, etc.
 - **[Trainings](https://drive.google.com/drive/folders/0AIzweip5Gj3hUk9PVA):** documentation related to trainings and capacity building; surveys, shared folders with participants, etc.
@@ -189,19 +202,6 @@ Two GUIs exist for non-experts. Do **not** use them unless strictly necessary. T
 - Keep `README` files up to date.
 - Use CI/CD (GitHub Actions) for tests and maintenance.
 - Do not store files of 100 MiB or more in GitHub (its hard limit). Use the `eosvc` tool to store them in S3 buckets (in a model repo, the whole folder that holds them). Do not use Git LFS.
-
-## Agent behaviour
-
-When working on Ersilia materials, the AI agent must:
-
-- **Plan before acting.** For anything beyond a one-line fix or read-only investigation, use plan mode before writing code; outside plan mode, propose a plan and wait for confirmation.
-- **Ask, do not assume.** When user intent, audience, or context are unclear, ask. Do not invent partner names, funders, deadlines, references.
-- **Verify against live sources.** Ersilia's code and knowledge base are continuously evolving. Whenever possible, check live sources.
-- **Hold the Ersilia voice.** Plain English, active voice, avoid verbosity.
-- **Default to confidentiality.** Drive content, partner contact details, unreleased manuscripts, salary data and API keys must never reach a public artefact (commit, blog, slide, social post).
-- **Default to open source.** Prefer free/open tools. If a closed dependency is unavoidable, document the reason.
-- **Use Ersilia skills.** Check [ersilia-skills](https://github.com/ersilia-os/ersilia-skills) for a skill before building a workflow from scratch.
-- **Improve the skills you use.** When a skill gets something wrong, misses a case, or the user corrects it, suggest a concrete change to that skill and offer to open a PR on ersilia-skills.
 
 ---
 
