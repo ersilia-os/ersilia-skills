@@ -148,11 +148,10 @@ Keep it short. The user wants to know what to run next, not every snapshot name.
    python scripts/check_s3.py --airtable <saved.json> --snapshot <snapshot> [--profile <aws profile>]
    ```
 
-   - "complete in S3": propose **Done**. For eosquality this needs all 5 score sets and
-     artifacts whose recorded version matches the snapshot.
-   - "INCOMPLETE in S3": report what is missing (a score set, or artifacts from another
-     version, which means a newer run overwrote them) and leave the status unchanged.
+   - "in S3": propose **Done**. The file is `<snapshot>_transformer.json` for eosframes and
+     `<snapshot>_domain.zip` for eosquality, in `output/ersilia_reference_library_v0/`.
    - Nothing in S3: report it and leave the status unchanged.
+   - "SKIPPED": that store lists no files at all. Do not propose anything for it.
 3. For **olinda**, no automatic check exists yet. Ask the user where the output is, check
    that it exists and is not empty, then propose **Done**.
 4. For the other libraries, isaura counts are not in the public inventory. Ask the user to
@@ -179,8 +178,8 @@ from today exists. Present:
 - `partial_in_progress`: possibly a run that stopped halfway. Report only.
 - `isaura_without_row`: data for a version with no Airtable row. Report only.
 - From `check_s3.py`: `untracked_complete` (propose Done), `done_but_missing` (propose
-  **Deleted**), `incomplete` (report only; a person decides whether to recompute), and
-  `s3_without_row` (report only).
+  **Deleted**) and `s3_without_row` (report only). A calculation listed as SKIPPED has an
+  empty store: report it and propose nothing for it.
 - From `build_queue.py`: the "old version" column. Propose **Not required** for each of
   those cells.
 - Dependency issues from `build_queue.py`, with their fixes.
@@ -198,12 +197,14 @@ snapshots as `eosXXXX_vN`. Do not paste the full lists unless the user asks.
 - A status name the scripts do not know means the table changed. Re-read the schema with
   `get_table_schema`, update `references/airtable-schema.md` and `_precalc.py`, and tell the
   user.
-- If either script stops with "inventory is empty" or "listing came back empty", do not
-  propose anything. An empty listing means a failed read (wrong bucket, profile or
-  network), and treating it as real would mark every row Deleted.
+- If either script stops with "inventory is empty" or "listing came back empty", or
+  `check_s3.py` skips a store, do not propose anything for it. An empty listing means a
+  failed read (wrong bucket, profile or network) or a store not yet populated, and treating
+  it as real would mark every row Deleted.
 - If the AWS CLI reports a missing profile, list them with `aws configure list-profiles` and
   pass the right one with `--profile`. Do not guess between profiles that point to
-  different accounts.
+  different accounts. An access error names the profile; an empty prefix does not, and
+  `check_s3.py` reports it as SKIPPED instead of failing.
 - If `isaura` is in several conda environments, the scripts stop and ask. Pass the chosen
   one with `--isaura-bin`.
 - If the automations seem not to fire, check in Airtable that they are turned on. Edits made
