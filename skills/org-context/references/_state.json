@@ -4,19 +4,19 @@
   "next_review_due": "2027-01-13",
   "files": {
     "org": {
-      "sha256": "e8ff69c510d45b50bb7eb573fc9730c5c885aaf7d3ba1d41f3249c31b46b0d0c",
+      "sha256": "45553fc6e442bef123a10f4041a62741aaaf69f663d8039bbbcca24866a4356c",
       "reviewed": "2026-12-14"
     },
     "pkg": {
-      "sha256": "333ccc9339eb77f9a00666131269f021467050067efab46aeee7713b02256bf1",
+      "sha256": "bf76e64d4094302f5946a1f859034145c40e748c7c3de7255f95e0f2b8ae85b1",
       "reviewed": "2026-12-14"
     },
     "ana": {
-      "sha256": "a7592ddeaca49308fea3a096afa3c6c7c34f7adbd01cdd06a8cf799ef61b90ab",
+      "sha256": "29f96b39c3e1d2b3b27dae0477d9a481e1ab175fa1b21091f2aa9a66ecb9c03b",
       "reviewed": "2026-12-14"
     },
     "mod": {
-      "sha256": "783eb11954cdf0afd1702978b8237faf4e3a8069a2e357ae2a9c31b63e018ea0",
+      "sha256": "0a7c69c26106a092d99fbabf0c525dac09fa957dc13b89a43b9b862a8a6fcda3",
       "reviewed": "2026-12-14"
     }
   },
@@ -106,6 +106,28 @@
         "https://github.com/ersilia-os/eos-python-package/pull/3",
         "https://github.com/ersilia-os/eos-analysis-template/pull/5",
         "https://github.com/ersilia-os/eos-template/pull/106"
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "files": [
+        "org",
+        "pkg",
+        "ana",
+        "mod"
+      ],
+      "applied": [
+        "O11",
+        "O12",
+        "O13",
+        "O14",
+        "P8",
+        "M10"
+      ],
+      "prs": [
+        "https://github.com/ersilia-os/ersilia-skills/pull/101",
+        "https://github.com/ersilia-os/eos-python-package/pull/4",
+        "https://github.com/ersilia-os/eos-template/pull/107"
       ]
     }
   ]
