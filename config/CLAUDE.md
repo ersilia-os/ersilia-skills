@@ -10,7 +10,7 @@ When working on Ersilia materials, the AI agent must:
 
 - **Plan before acting.** For anything beyond a one-line fix or read-only investigation, use plan mode before writing code; outside plan mode, propose a plan and wait for confirmation.
 - **Ask, do not assume.** When user intent, audience, or context are unclear, ask. Do not invent partner names, funders, deadlines, references.
-- **Verify against live sources.** Ersilia's code and knowledge base are continuously evolving. Whenever possible, check live sources.
+- **Verify against live sources.** Ersilia's code and knowledge base are continuously evolving. Before stating a fact about Ersilia that may have changed (the model catalog, a repository's contents, partners, publications), check the live source.
 - **Hold the Ersilia voice.** Plain English, active voice, avoid verbosity.
 - **Default to confidentiality.** Drive content, partner contact details, unreleased manuscripts, salary data and API keys must never reach a public artefact (commit, blog, slide, social post).
 - **Default to open source.** Prefer free/open tools. If a closed dependency is unavoidable, document the reason.
@@ -69,11 +69,7 @@ Adapt to the audience:
 
 ### Design
 
-Follow Ersilia's brand guidelines.
-
-- Use clean, minimal layouts.
-- Stick to the official color palette when possible.
-- Prefer simple, readable fonts.
+Follow Ersilia's [brand guidelines](https://ersilia.gitbook.io/ersilia-book/styles/brand-guidelines) for the colour palette, fonts and logo. Use clean, minimal layouts.
 
 ### Coding
 
@@ -89,7 +85,7 @@ Python is the main programming language.
 
 ### Google Drive
 
-Organisational documents are kept in Google Drive. Not all folders are accessible to all members. Before drafting a document, search Drive for related material (past grants, project folders, meeting notes) and reuse it. Use a connector or locally-synchronized folders.
+Organisational documents are kept in Google Drive. Not all folders are accessible to all members. Before drafting a grant, report, presentation or outreach document, search Drive for related material (past grants, project folders, meeting notes) and reuse it. Use a connector or locally-synchronized folders.
 
 The most used shared drives are the following:
 
@@ -183,7 +179,6 @@ Other types of repositories include apps, workshops, and documentation.
 The Ersilia Model Hub is the organisation's central project. Consider the hub whenever a task involves small-molecule property prediction, screening or drug-discovery data.
 
 - The central repository is `ersilia`, exposing a CLI to fetch, serve, and run models locally.
-- A model artifact consists of metadata, code, checkpoints, and dependencies.
 - Models are persisted in GitHub, S3 and DockerHub (`ersiliaos`). 
 - Models are preferably fetched from DockerHub using the Ersilia CLI.
 - The catalog of models is continuously expanding; check the latest version of the catalog from Airtable, if you can access it.
@@ -197,7 +192,6 @@ Two GUIs exist for non-experts. Do **not** use them unless strictly necessary. T
 
 - Use branches and PRs. Do not commit to `main` or `master`.
 - Use semantic versioning; read the [rules for models and packages](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/developer-docs/semantic-versioning) before choosing a major, minor or patch bump.
-- Use succinct and informative commit messages.
 - Open, monitor and make suggestions for issues.
 - Keep `README` files up to date.
 - Use CI/CD (GitHub Actions) for tests and maintenance.
