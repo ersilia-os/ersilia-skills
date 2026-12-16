@@ -12,15 +12,15 @@ description: >
 
 # Stylia Plotting
 
-All Python figures at Ersilia are created with the **stylia** package, which wraps matplotlib to enforce a consistent, publication-ready style.
+All Python figures at Ersilia are created with the **stylia** package, which wraps matplotlib to enforce a consistent, publication-ready style. This skill targets **stylia 1.1 or later** (see [Running Scripts](#running-scripts) to check the installed version).
 
 ## Hard rules
 
 - **Never** call `plt.figure()`, `plt.subplots()`, or any raw matplotlib figure constructor. Always use `fig, axs = stylia.create_figure()`.
-- **Always** retrieve each subplot with `ax = axs.next()` — one call per subplot, in order.
-- **Never** call `plt.savefig()` or `plt.show()`. Always use `stylia.save_figure()`.
+- **Always** retrieve each subplot with `ax = axs.next()` — one call per subplot, in order. Use `axs[row, col]` only when a panel's position matters more than its order.
+- **Never** call `plt.savefig()` or `plt.show()`. Always use `stylia.save_figure()`. When a script makes more than one figure, pass the figure explicitly: `stylia.save_figure("a.png", fig=fig)`.
 - **Never** set axis labels, titles, or panel letters with `ax.set_xlabel()`, `ax.set_ylabel()`, `ax.set_title()`, or similar. Always use `stylia.label(ax, ...)` — it handles font sizes, colors, and panel letter formatting consistently.
-- **Always pass `xlabel` and `ylabel` to `stylia.label()`**, even when no label is needed — pass `xlabel=""` and `ylabel=""`. Omitting them causes stylia to insert a placeholder text.
+- **Always pass `xlabel` and `ylabel` to `stylia.label()`**, even when no label is needed — pass `xlabel=""` and `ylabel=""`. It makes the intent explicit, and stylia versions before 1.1 insert placeholder text otherwise.
 - When writing helper functions for a specific plot type, **always accept `ax` as an argument** rather than creating a figure inside the function. The caller owns the figure; the function only draws into the axis it receives.
 - **Set width and height only for single square panels** — omit both for all other plot types:
   - Single panel, square data space (ROC curve, scatter, confusion matrix, heatmap): `width=0.5, height=0.5`
@@ -55,6 +55,18 @@ stylia.set_style("ersilia")   # or "article"
 
 Call `set_format()` and `set_style()` once at the top of your script. They update matplotlib's rcParams globally.
 
+When one script needs figures in more than one format or style (for example a paper version and a slide version of the same plot), use `stylia.context()` instead. It applies the settings only inside the block and restores them afterwards:
+
+```python
+for fmt, style, out in [("print", "article", "fig_paper.pdf"), ("slide", "ersilia", "fig_talk.png")]:
+    with stylia.context(format=fmt, style=style):
+        fig, axs = stylia.create_figure()
+        plot_results(axs.next(), data)
+        stylia.save_figure(out, fig=fig)
+```
+
+Create the figure **inside** the `with` block: its size and colours are fixed when it is created.
+
 ### Choosing format and style
 
 Infer from context — do not ask the user unless there is genuinely no signal. Default to `slide` + `ersilia`.
@@ -84,6 +96,9 @@ fig, axs = stylia.create_figure(nrows, ncols, width=1.0, height=None)
 - `width`: fraction of format width (default 1.0 = full width)
 - `height`: fraction of format width (defaults to 0.5 for print, 0.3 for slide)
 - `width_ratios`, `height_ratios`: optional list for unequal subplot sizing
+- Any other keyword (for example `sharex=True`, `sharey=True`, `subplot_kw={"projection": "polar"}`) is passed to matplotlib.
+
+`axs` also supports `axs[row, col]`, `axs[i]` (flat index), `len(axs)` and `for ax in axs:`. All of these work for any grid shape, including a single row or column.
 
 Choose width and height based on plot type:
 
@@ -111,13 +126,13 @@ stylia.save_figure("figure.png")
 stylia.label(ax, xlabel="Time / s", ylabel="Signal", title="Overview", abc="A")
 ```
 
-**Always pass `xlabel` and `ylabel` explicitly**, even when no label is needed — use an empty string. Omitting them entirely causes stylia to insert a placeholder. You may omit `title` and `abc` freely.
+**Always pass `xlabel` and `ylabel` explicitly**, even when no label is needed — use an empty string. You may omit `title` and `abc` freely.
 
 ```python
 # Good — no axis labels needed, but still passed explicitly
 stylia.label(ax, xlabel="", ylabel="")
 
-# Bad — stylia will add a placeholder label
+# Bad — intent unclear, and older stylia versions add a placeholder label
 stylia.label(ax)
 ```
 
@@ -139,20 +154,30 @@ conda run -n $STYLIA_ENV python plot.py
 
 If no non-base environment has stylia, warn the user rather than falling back to base.
 
+Check the version once:
+
+```bash
+conda run -n $STYLIA_ENV python -c "import stylia; print(stylia.__version__)"
+```
+
+If this fails with `AttributeError` (no `__version__`) or prints a version below 1.1, the environment has an old stylia. Suggest `pip install -U stylia` to the user. Until it is upgraded, avoid `stylia.context()`, `cmap="stylia.<name>"`, `axs[row, col]` on single-row or single-column grids, and `save_figure(fig=...)`.
+
 ## Saving Figures
 
 ```python
-stylia.save_figure("output.png")  # 600 DPI, tight layout
+stylia.save_figure("output.png")              # current figure, 600 DPI, tight layout
+stylia.save_figure("output.png", fig=fig)     # a specific figure (use when several are open)
 ```
 
-Save to PNG by default. Use PDF only when vector output is explicitly needed. If saving as PDF, `pdf.fonttype: 42` is set automatically on import, ensuring fonts are properly embedded.
+Other keywords go to matplotlib's `savefig` (for example `transparent=True`). Do not lower `dpi` unless the user asks. Save to PNG by default. Use PDF only when vector output is explicitly needed. If saving as PDF, `pdf.fonttype: 42` is set automatically on import, ensuring fonts are properly embedded.
 
 ## Auto-applied settings
 
 These are handled automatically by stylia — no code needed:
 
-- **Font**: Arial is registered and set as the default sans-serif font on import.
+- **Font**: Arial is registered and set as the default sans-serif font on import (falling back to Liberation Sans, Helvetica or DejaVu Sans).
 - **Grid, spines, tick colors, patch borders**: all styled correctly when you call `set_format()` / `set_style()`.
+- **Error bars**: `ax.bar(..., yerr=...)` and `ax.barh(..., xerr=...)` draw error bars in the style's foreground colour (plum in `ersilia`, black in `article`). Do not pass `ecolor=` unless the user asks for a specific colour.
 - **Color cycle**: `axes.prop_cycle` is set to the active style's palette. For simple plots where you make multiple `ax.plot()` or `ax.bar()` calls without explicitly assigning colors, matplotlib will automatically cycle through the Ersilia or Article palette — no need to manually pick colors for straightforward cases.
 - **Legend**: `ax.legend()` is already styled (white semi-transparent frame, upper-right position). Just call it — no extra arguments needed unless you want to override the location.
 
@@ -168,7 +193,7 @@ Use named colors for a small number of categorically distinct groups (up to the 
 nc = stylia.NamedColors()   # resolves to ErsiliaColors or ArticleColors per active style
 
 # ErsiliaColors (ersilia style): plum, purple, mint, blue, yellow, pink, orange, gray
-# ArticleColors (article style): crimson, turquoise, cobalt, periwinkle, orchid, fuchsia, tangerine, amber, lime, silver
+# ArticleColors (article style): crimson, tangerine, amber, lime, turquoise, cobalt, periwinkle, orchid, fuchsia, silver
 
 ax.scatter(x, y, color=nc.plum)
 ```
@@ -204,10 +229,27 @@ Use a continuous colormap when color encodes a value, not just a category:
 
 ```python
 cm = stylia.FadingColormap("plum")
-cm.fit(values)
-colors = cm.transform(values)
+colors = cm.fit_transform(values)   # same as cm.fit(values); cm.transform(values)
 ax.scatter(x, y, c=colors)
 ```
+
+The colormap classes return a list of colours, which is right for scatter points, bars and lines. For **heatmaps, images and anything that needs a colorbar** (`imshow`, `pcolormesh`, `contourf`, `hexbin`, `scatter(..., c=values)`), pass the colormap by name instead. Every preset is registered with matplotlib:
+
+| Class | matplotlib name |
+|---|---|
+| `FadingColormap("plum")` | `"stylia.plum"` |
+| `DivergingColormap("plum_mint")` | `"stylia.plum_mint"` |
+| `SpectralColormap("ersilia")` | `"stylia.ersilia_spectral"` |
+| `CyclicColormap("ersilia")` | `"stylia.ersilia_cyclic"` |
+
+Add `_r` to reverse any of them (for example `"stylia.plum_r"`).
+
+```python
+im = ax.imshow(matrix, cmap="stylia.plum")
+fig.colorbar(im, ax=ax)
+```
+
+Never use matplotlib's built-in colormaps (`"viridis"`, `"RdBu"`, ...) — use a `stylia.<name>` colormap.
 
 ### Mean + repetitions (lighten pattern)
 
@@ -242,6 +284,19 @@ stylia.MARKERSIZE_BIG   # highlighted points
 
 stylia.LINEWIDTH        # standard lines, spines
 stylia.LINEWIDTH_THICK  # emphasis lines
+```
+
+## Axes stylia did not create
+
+Prefer libraries that draw into an axis you pass in (`sns.histplot(..., ax=ax)`, `RocCurveDisplay.from_predictions(..., ax=ax)`). Their axes come from `stylia.create_figure()` and are already styled.
+
+- If you are given an axis created some other way (for example `fig.add_subplot()`), call `stylia.stylize(ax)` before drawing.
+- If a third-party function creates its own figure and cannot take an `ax`, apply stylia's style sheets so its figure still matches:
+
+```python
+import matplotlib.pyplot as plt
+
+plt.style.use(["stylia.mplstyle.slide", "stylia.mplstyle.ersilia"])  # one format + one style
 ```
 
 ## Complete Example
@@ -289,6 +344,8 @@ stylia.save_figure("figure.png")
 - `plt.show()` — use `stylia.save_figure()` instead
 - Creating figures inside helper functions — accept `ax` as an argument instead
 - Hardcoded hex colors — use `stylia.NamedColors()` or a palette/colormap
+- Built-in matplotlib colormaps (`cmap="viridis"`) — use `cmap="stylia.<name>"`
 - Setting `width` or `height` in `create_figure()` unless the plot requires a square data space (ROC curve, scatter, heatmap, confusion matrix) — in that case use `width=0.5, height=0.5`
 - Setting `s=`, `linewidth=`, `fontsize=` or any size/width parameter unless the user asks — stylia's defaults are correct
 - Calling `stylia.label(ax)` without `xlabel` and `ylabel` — always pass them explicitly, using `""` if no label is needed
+- Calling `set_format()` / `set_style()` back and forth to make several versions of a figure — use `with stylia.context(...)`
