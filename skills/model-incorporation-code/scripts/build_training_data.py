@@ -167,40 +167,55 @@ def suggest(folder: Path, columns: list[str]) -> None:
         print(f"{p.name}: rename to {hit[0]}.csv" if hit else f"{p.name}: no match")
 
 
+def annotation_row(
+    m: str, endpoint: str, path: Path, e: dict, spec: dict, cache: dict
+) -> dict:
+    """Manifest row of one stored ``smiles,value`` file, counted from the file."""
+    lic = spec.get("licence", {})
+    n, pos, values = count(path)
+    row = {
+        "eos_id": m,
+        "endpoint": endpoint,
+        "file": f"{m}/{path.name}",
+        "n_rows": n,
+        "label_type": e.get("label_type") or label_type(values),
+        "n_unparseable_smiles": unparseable(path, n, cache),
+        "source": e.get("source", spec.get("source", "")),
+        "deposit_doi": spec.get("deposit_doi", ""),
+        "source_note": e.get("source_note", ""),
+        "notes": e.get("notes", ""),
+    }
+    row["n_positives"] = pos if row["label_type"] == "binary" else ""
+    for k in ("n_unlabelled_excluded", "n_sentinel_dropped", "n_duplicates_dropped"):
+        row[k] = e.get(k, 0)
+    for k in ("data_license", "data_license_source", "data_license_basis"):
+        row[k] = e.get(k, lic.get(k, ""))
+    return row
+
+
 def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
     m, slug = spec["eos_id"], spec.get("slug", "")
     lic = spec.get("licence", {})
     eps = spec.get("endpoints", {})
+    # A source table holds the training data of several outputs and is named after its
+    # source (pka.csv), so it is the one data file allowed outside run_columns.csv.
+    tables = spec.get("source_tables", {})
     files = {p.stem: p for p in data_files(folder)}
     cache = previous_counts(folder)
-    problems = [f"{n}.csv is not an output column" for n in files if n not in columns]
+    # A renamed output names its file in "file"; that stem is allowed too.
+    named = {e["file"].removesuffix(".csv") for e in eps.values() if e.get("file")}
+    problems = [
+        f"{n}.csv is not an output column"
+        for n in files
+        if n not in columns and n not in tables and n not in named
+    ]
+    held_rows: dict[str, int] = {}
     manifest, coverage = [], []
     for col in columns:
         e = eps.get(col, spec.get("other_outputs", {}))
         stem = e.get("file", col).removesuffix(".csv")
-        if stem in files:
-            n, pos, values = count(files[stem])
-            row = {
-                "eos_id": m,
-                "endpoint": col,
-                "file": f"{m}/{stem}.csv",
-                "n_rows": n,
-                "label_type": e.get("label_type") or label_type(values),
-                "n_unparseable_smiles": unparseable(files[stem], n, cache),
-                "source": e.get("source", spec.get("source", "")),
-                "deposit_doi": spec.get("deposit_doi", ""),
-                "source_note": e.get("source_note", ""),
-                "notes": e.get("notes", ""),
-            }
-            row["n_positives"] = pos if row["label_type"] == "binary" else ""
-            for k in (
-                "n_unlabelled_excluded",
-                "n_sentinel_dropped",
-                "n_duplicates_dropped",
-            ):
-                row[k] = e.get(k, 0)
-            for k in ("data_license", "data_license_source", "data_license_basis"):
-                row[k] = e.get(k, lic.get(k, ""))
+        if stem in files and stem not in tables:
+            row = annotation_row(m, col, files[stem], e, spec, cache)
             manifest.append(row)
             status = "extracted" if stem == col else "renamed"
             coverage.append(
@@ -211,7 +226,7 @@ def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
                     "coverage_status": status,
                     "has_file": "yes",
                     "file": f"{m}/{stem}.csv",
-                    "n_rows": n,
+                    "n_rows": row["n_rows"],
                     "coverage_reason": e.get("reason", ""),
                 }
             )
@@ -219,6 +234,11 @@ def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
             status = e.get("status", "")
             if status not in COVERAGE_STATUS or not e.get("reason"):
                 problems.append(f"{col}: no file, and no status + reason in {SPEC}")
+            # An output with no file of its own (auxiliary, shared_fit, derived) can
+            # name the stored file it depends on, so a reader can find its data.
+            held = e.get("fit_file", "").removesuffix(".csv")
+            if held and held not in files:
+                problems.append(f"{col}: fit_file {held}.csv is not in the folder")
             coverage.append(
                 {
                     "eos_id": m,
@@ -226,11 +246,37 @@ def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
                     "endpoint": col,
                     "coverage_status": status,
                     "has_file": "no",
-                    "file": "",
-                    "n_rows": "",
+                    "file": f"{m}/{held}.csv" if held in files else "",
+                    "n_rows": (
+                        held_rows.setdefault(held, count(files[held])[0])
+                        if held in files
+                        else ""
+                    ),
                     "coverage_reason": e.get("reason", ""),
                 }
             )
+    for name, e in tables.items():
+        if name not in files:
+            problems.append(f"source table {name}.csv is not in the folder")
+            continue
+        if not e.get("reason"):
+            problems.append(
+                f"source table {name}: needs a reason (the outputs it serves)"
+            )
+        row = annotation_row(m, name, files[name], e, spec, cache)
+        manifest.append(row)
+        coverage.append(
+            {
+                "eos_id": m,
+                "slug": slug,
+                "endpoint": name,
+                "coverage_status": "source_table",
+                "has_file": "yes",
+                "file": f"{m}/{name}.csv",
+                "n_rows": row["n_rows"],
+                "coverage_reason": e.get("reason", ""),
+            }
+        )
     if problems:
         return problems
     if manifest:
@@ -294,6 +340,38 @@ def build_annotation(folder: Path, spec: dict, columns: list[str]) -> list[str]:
     return []
 
 
+def merge(row: dict, d: dict) -> None:
+    """Add a second dependency to the manifest row of a file they share."""
+
+    def join(old: str, new: str, sep: str) -> str:
+        parts = [p for p in old.split(sep) if p] if old else []
+        return sep.join(dict.fromkeys([*parts, *([new] if new else [])]))
+
+    def operand(licence: str) -> list[str]:
+        # An OR expression must be bracketed before it is joined with AND, because AND
+        # binds tighter. A plain AND chain is split so its terms are not repeated.
+        if " OR " in licence and not (
+            licence.startswith("(") and licence.endswith(")")
+        ):
+            return [f"({licence})"]
+        if "(" in licence:
+            return [licence]
+        return [p for p in licence.split(" AND ") if p]
+
+    terms = operand(row["data_license"]) + operand(d.get("data_license", ""))
+    row["dataset"] = join(row["dataset"], d.get("dataset", ""), " | ")
+    row["data_role"] = join(row["data_role"], d.get("data_role", ""), "; ")
+    row["data_license"] = " AND ".join(dict.fromkeys(terms))
+    row["data_license_source"] = join(
+        row["data_license_source"], d.get("data_license_source", ""), " ; "
+    )
+    row["data_license_basis"] = join(
+        row["data_license_basis"], d.get("data_license_basis", ""), "; "
+    )
+    if not row["notes"]:
+        row["notes"] = d.get("file_notes", "")
+
+
 def build_representation(folder: Path, spec: dict) -> list[str]:
     m, slug = spec["eos_id"], spec.get("slug", "")
     deps = spec.get("dependencies") or []
@@ -315,10 +393,18 @@ def build_representation(folder: Path, spec: dict) -> list[str]:
             if name not in files:
                 problems.append(f"{name}: named in {SPEC} but not in the folder")
                 continue
+            row["materialised"] = f"{m}/{name}"
+            same = [f for f in manifest if f["file"] == f"{m}/{name}"]
+            if same:
+                # One file built from several dependencies (positives from one source,
+                # negatives from another): one manifest row whose licence is the AND
+                # of theirs.
+                merge(same[0], d)
+                prov.append(row)
+                continue
             n, pos, _ = count(files[name])
             with open(files[name], newline="") as f:
                 content = ",".join(next(csv.reader(f), []))
-            row["materialised"] = f"{m}/{name}"
             manifest.append(
                 {
                     "eos_id": m,
@@ -353,12 +439,8 @@ def build_representation(folder: Path, spec: dict) -> list[str]:
         write(folder / "manifest.csv", manifest, MANIFEST_REPRESENTATION)
     write(folder / "provenance.csv", prov, PROVENANCE)
 
-    out = [f"# Training data: {m} ({slug})", "", *HEADER]
-    if spec.get("status"):
-        out += status_lines(spec)
-        out += [f"- Task: {spec.get('task', '')} / {spec.get('subtask', '')}", ""]
-    else:
-        out += [f"Task: {spec.get('task', '')} / {spec.get('subtask', '')}", ""]
+    out = [f"# Training data: {m} ({slug})", "", *HEADER, *status_lines(spec)]
+    out += [f"- Task: {spec.get('task', '')} / {spec.get('subtask', '')}", ""]
     out += ["## Data dependencies", ""]
     for i, r in enumerate(prov, 1):
         out += [
@@ -428,6 +510,12 @@ def main() -> None:
         suggest(folder, columns)
         return
     spec = json.loads((folder / SPEC).read_text())
+    if spec.get("status") not in RECORD_STATUS:
+        sys.exit(
+            f"{SPEC}: status '{spec.get('status', '')}' is not one of "
+            f"{sorted(RECORD_STATUS)}. For a record from the October collection, run "
+            "migrate_training_data.py first."
+        )
     task = spec.get("task", "")
     if task == "Annotation":
         if not columns:

@@ -31,8 +31,14 @@ re-binarised, splits are not changed.
   become `_rank`, and `_rank` is appended where needed).
 - Duplicate a table when several outputs are separate fitted models on the same data
   (three algorithms → three identical files, each noting its algorithm).
+- One fit behind several outputs (the classes of one multi-class forest, the solvents of one
+  model): keep one source table with the fit's own class or condition column, and mark the
+  outputs `shared_fit` (below). Do not write one file per output.
 - Keep one file when several outputs are display buckets of one fit. Name it after the
-  source (`pka.csv`), and give each output the status `source_table` or `shared_fit`.
+  source (`pka.csv`) and list it under `source_tables` in `training_data.json`: it gets its
+  own `coverage.csv` row with the status `source_table`, the one row allowed outside
+  `run_columns.csv`. Each output it serves gets the status `shared_fit`, with `fit_file`
+  naming the table.
 
 ## Licence of the data
 
@@ -47,7 +53,10 @@ A repository LICENSE covers code.
   - DrugBank full database: `CC-BY-NC-4.0`.
   - ZINC and ZINC-derived corpora: `NOASSERTION` (ZINC publishes no licence).
   - PubChem: `NOASSERTION`, unless the depositor states terms.
-  - COCONUT: `CC0-1.0`. NCATS OpenData: `CC0-1.0` (its portal's terms).
+  - COCONUT: `CC0-1.0`. NCATS OpenData: `CC0-1.0` (its portal's terms); when a paper
+    publishes the same data under a stricter licence (CC BY-NC-ND), quote it in the notes.
+  - Tox21 challenge data: `LicenseRef-US-Gov-Public-Domain`, with the Tox21 data page as
+    source. TDC's `CC-BY-4.0` for the same sets is a relabel, so the origin wins.
 - Data released only as a paper's supplementary files carries the paper's licence.
 - An aggregator that relabels a whole collection (TDC, `CC-BY-4.0`) can be recorded,
   except for any dataset whose origin is known to be more restrictive: that dataset keeps
@@ -65,10 +74,24 @@ A repository LICENSE covers code.
 - **Rows from several sources in one file**, with no per-row origin (an Ersilia-compiled
   library, positives from one database and negatives from another): record the `AND` of
   the known licences, and name any source whose terms could not be found in the notes.
-- **A paper deposit with new labels on public structures** takes the deposit's or the
-  paper's licence. The structures' origins go in the caveat.
+  Do not add a licence that covers only some of the sources: a file mixing ChEMBL and
+  PubChem rows is `CC-BY-SA-3.0`, with the PubChem depositors that state no terms named in
+  the notes; `CC0-1.0` applies only when every row comes from a CC0 depositor (NCATS).
+- **A paper deposit with new labels on public structures** carries the deposit's or the
+  paper's licence **and** the licences of the structures' origins, joined with `AND`
+  (`CC-BY-NC-3.0 AND CC-BY-SA-3.0` for new labels on ChEMBL structures). Name the origins
+  in the caveat as well. GDB is the exception (see the rulings below).
+- **The licence follows the file that is stored.** When the authors' deposit is stricter than
+  the origins of its measurements, store the deposit file, and record its licence, only if it
+  is exactly the table that trained the shipped weights. Otherwise store the closest rebuild
+  from the open sources, say in the caveat how it differs, and quote the deposit's terms in
+  the notes.
+- **One dataset, two redistributors.** Each record carries the terms of the copy it stores,
+  `AND` the origin's licence (ChEMBL: `CC-BY-SA-3.0`), and a note naming the other record
+  that stores the other copy.
 - **Conflicting statements** (a model card saying MIT, the dataset card saying
-  CC-BY-NC-4.0): record the data's own statement and quote the other in the notes.
+  CC-BY-NC-4.0, a preprint saying non-commercial and the published article CC BY): record
+  the data's own statement, or the final release's, and quote the other in the notes.
 - **The data's terms can be stricter than the model's.** If the data is non-commercial and
   the model's `metadata.yml` licence is not, say so in the summary for the PR; changing the
   metadata is the user's decision.
@@ -103,12 +126,22 @@ Licence fields, on every manifest and provenance row:
   stored publicly as `LicenseRef-Enamine-Terms-of-Use`: the same rows are already public in
   the model's checkpoints and in Ersilia's maintained inputs.
 - Molport compound lists are `CC-BY-NC-4.0`, from Molport's own Hugging Face dataset card.
-- GuacaMol is `CC-BY-4.0` (its figshare deposit), with a note that it derives from ChEMBL 24
-  (`CC-BY-SA-3.0`). The same applies to other deposits that relabel ChEMBL subsets.
+- GuacaMol is `CC-BY-4.0 AND CC-BY-SA-3.0`: its figshare deposit and ChEMBL 24, which it
+  derives from. The same applies to other deposits that relabel ChEMBL subsets. This
+  replaces the earlier ruling, which recorded the deposit's licence alone with a note.
 - A training set that inference also needs (an applicability-domain reference) is stored in
   both `model/checkpoints/` and `fit/training_data/`.
 - Models with byte-identical weights each store their own copy of the training file, so
   every record stands on its own.
+
+### Rulings to keep (Tiago, 11 December 2026)
+
+- **GDB.** Small samples of GDB molecules published with new labels in a paper (a few
+  thousand to about 100,000, not the database) are treated like QM7/QM8: no GDB terms; name
+  GDB in the caveat. Whole GDB subsets searched or enumerated at run time keep
+  `LicenseRef-GDB-Terms-of-Use`.
+- **DrugBank-derived labels** keep `CC-BY-NC-4.0`; name the other sources (PharmaPendium,
+  Leadscope) in the notes.
 
 ## Public or private bucket
 
@@ -143,12 +176,19 @@ report.
   not measured (CO-ADD `-1`, `NOT`, `n.a.`), empty cells of a sparse multi-task table,
   and the source's own deduplication. Record each count in the manifest
   (`n_sentinel_dropped`, `n_unlabelled_excluded`, `n_duplicates_dropped`).
-- Keep unparseable SMILES. The builder counts them when RDKit is installed.
-- Train split only, where the source has train/validation/test. The file stays
-  `smiles,value`: there is no split column. Name the test and validation sets (file, rows,
-  URL) in the caveat, so nobody takes a file such as `marketed544` or `external_clf` for
-  training data. If the user prefers the whole table, record that choice as an approval
-  note.
+- Keep unparseable SMILES. The builder counts them when RDKit is installed; the count
+  depends on the RDKit version, so it can change when a record is rebuilt.
+- Train split only where it can be rebuilt exactly, from released indices or ids. The file
+  stays `smiles,value`: there is no split column. Name the test and validation sets (file,
+  rows, URL) in the caveat, so nobody takes a file such as `marketed544` or `external_clf`
+  for training data. Where the split cannot be reproduced exactly, store the full table and
+  name in the caveat what was held out. If the user prefers the whole table, record that
+  choice as an approval note.
+- **Keep the published SMILES.** For a model Ersilia trained itself, state the
+  standardisation step in the caveat so the fit can be reproduced.
+- **Only part of the data is public.** Store the public part, set the status `partial`, and
+  say in the caveat what the weights saw (for a model with several outputs, which outputs
+  the public file covers).
 - `value` is `0`/`1` for classification and a real number for regression.
 - **Map by position, not by name, when the code does.** If the outputs come from a list or
   array in `main.py`, check its order against `run_columns.csv`.
@@ -176,8 +216,12 @@ than `extracted` and `renamed` need a reason.
 | `confidential` | the data owner withholds it |
 | `unreleased` | fitted on data the authors never published |
 | `shape_mismatch` | the model's task is not one value per molecule |
-| `source_table` | a training table named after the source, serving several outputs |
+| `source_table` | a training table named after the source, serving several outputs (its row is named after the table, not an output) |
 | `missing` | should exist and does not |
+
+A score table fitted on labelled or counted data (a fragment-contribution score, a lookup of
+frequencies) is `unreleased`, or `extracted` when its data is public. `no_training_set` is
+only for rules set by hand.
 
 ## Data dependencies (Representation, Sampling)
 
@@ -198,7 +242,10 @@ Enamine fragments.
 **What to store:** only data that is specific to the model (the exact library it was
 fitted on or draws from) or a sample of 100,000 rows or fewer. Public releases (ChEMBL,
 GuacaMol, ZINC, QMugs…) are recorded as pointers: `source_url`, version, size and licence,
-with `materialisable` saying why the data is not stored.
+with `materialisable` saying why the data is not stored. A reference list a model reads at
+run time (a vendor list, a catalogue subset) is stored when it can be retrieved, with its
+terms, so the licence flags still fire; it is a pointer only when it cannot be retrieved.
+Models that call an ontology (ChEBI through Chebifier) point to the release used.
 
 `confidence` is `high` when the dependency was read in the code or the paper, `medium`
 when it was inferred from the upstream README or a related source.
@@ -252,9 +299,13 @@ The top-level `status` of `training_data.json` is shown in the README. Use one o
    labelled training table even when the code repo does not.
 7. **The dataset's own terms page**, for the licence.
 
-Before marking anything `unreleased`, go through all of these. Rebuilding a training set
-from the published rules and public data is possible but not the default: offer it at
-Gate 1, and if the user declines, put the build rule and counts in the reason.
+**Retrieve the data; point to it only when it cannot be retrieved.** The record stores the
+real data. Before marking anything `unreleased` or `pointers_only`, go through all of these.
+When the published rules and public data rebuild the training set deterministically, rebuild
+it: write the build script's rule and the counts in the caveat, and check that the counts
+match the paper. If the rebuild does not reproduce the published counts, say so and ask the
+user. A pointer (`pointers_only`, or a `provenance.csv` row without a file) is for data that
+cannot be obtained: no longer reachable, withheld, or too large to store.
 
 **When a site blocks automated requests** (HTTP 403 or a CAPTCHA, as zenodo.org, ChemRxiv,
 ACS, Code Ocean and some vendors do), do not retry it. Use the Crossref API
@@ -321,7 +372,14 @@ listed are ignored. See `examples/training-data/*/training_data.json`.
                      "n_sentinel_dropped": 0, "n_unlabelled_excluded": 0,
                      "n_duplicates_dropped": 0},
     "<run_column_without_file>": {"status": "derived", "reason": "mean of the other outputs"},
-    "<run_column_in_another_file>": {"file": "pka.csv", "status": "source_table", "reason": "…"}
+    "<run_column_uncertainty>": {"status": "auxiliary", "fit_file": "<run_column>.csv",
+                                 "reason": "standard deviation of the ensemble"},
+    "<run_column_served_by_a_table>": {"status": "shared_fit", "fit_file": "pka.csv",
+                                       "reason": "output slot binning the single fit"}
+  },
+  "source_tables": {
+    "pka": {"source": "…", "notes": "", "label_type": "continuous",
+            "reason": "the training table behind pka_acidic_0 … pka_basic_10"}
   },
   "other_outputs": {"status": "no_training_set", "reason": "deterministic formula"},
   "dependencies": [],
@@ -332,13 +390,28 @@ listed are ignored. See `examples/training-data/*/training_data.json`.
 }
 ```
 
-- `status` is one of the record statuses above.
+- `status` is one of the record statuses above. The builder refuses any other value, and
+  `missing` is a coverage status, not a record status.
+- An output whose file has another name gives it in `file` (`"file": "act_src.csv"`); its
+  coverage status is then `renamed`.
 - `proprietary_already_public` (optional) names where a stored proprietary file is already
   public (`"model/checkpoints/library/library.db"`); see the bucket rule.
 - `endpoints.<column>` may override any of the three licence fields for that column only.
 - `other_outputs` applies to every column with no entry and no file.
+- `fit_file` (optional, outputs without a file of their own) names the stored file the
+  output depends on: the fit an uncertainty or applicability column comes from, or the
+  source table a `shared_fit` output bins. `coverage.csv` then shows that file and its rows.
+- `source_tables` (optional) holds tables named after their source; each takes the same
+  keys as an endpoint, and a `reason` naming the outputs it serves.
+- `migration` (records from the October collection only) keeps what the October tables
+  held and the builder does not use, such as the original file and endpoint names, and,
+  for Representation and Sampling, `status_rule`: the status was derived from
+  `provenance.csv`, not confirmed by a person.
 - For Representation/Sampling, leave `endpoints` out and list `dependencies`: one object
   per `provenance.csv` row (the columns in the table above), plus `file` for a stored file
-  and, optionally, `file_source` and `file_notes` for its manifest row.
+  and, optionally, `file_source` and `file_notes` for its manifest row. When several
+  dependencies are stored in one file (positives from one source, negatives from another),
+  each names the same `file`; the file gets one manifest row whose licence is the `AND` of
+  theirs.
 - `approvals` holds one entry per gate the user answered (see SKILL.md); the builder
   writes them into the README.
