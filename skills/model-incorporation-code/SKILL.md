@@ -513,9 +513,10 @@ Options:
 - **Another source**: the user gives a path or URL
 - **No data available**: a README only; offer the statuses that fit (`unreleased`,
   `confidential`, `no_training_set`…) and ask for the reason
-- **Pointer only**: record it in `provenance.csv` but store nothing
-- **Rebuild it** from published rules and public data, only when the authors describe
-  the build exactly; not the default
+- **Pointer only**: record it in `provenance.csv` but store nothing; only when the data
+  cannot be retrieved (see "Retrieve the data" in the reference)
+- **Rebuild it** from published rules and public data when the authors describe the build
+  exactly and the rebuild reproduces their counts; prefer it to a pointer
 
 ### Step 2 — Map outputs to files (Annotation only)
 
