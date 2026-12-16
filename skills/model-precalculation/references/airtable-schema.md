@@ -113,12 +113,14 @@ through shows up in `build_queue.py` as "Blocked but dependency is met".
 |---|---|---|
 | reference_library_1M_v0 | isaura, bucket `isaura-public` | `reconcile_isaura.py` |
 | eosframes | `s3://eosvc-public/eosframes/output/ersilia_reference_library_v0/<snapshot>_transformer.json` | `check_s3.py` |
-| eosquality | `s3://eosvc-public/eosquality/output/scores_<set>_1000_<snapshot>.csv` (5 sets: drugs, inert, molecules, np_large, synthetic) and `artifacts_<model_id>/` | `check_s3.py` |
+| eosquality | `s3://eosvc-public/eosquality/output/ersilia_reference_library_v0/<snapshot>_domain.zip` | `check_s3.py` |
 
-The eosquality artifacts folder has no version in its name, so a new major version
-overwrites the previous one. `check_s3.py` reads the version from
-`artifacts_<model_id>/shared/metadata.json` and only counts a snapshot as complete when it
-matches.
+Since eosquality 0.4 (December 2026), each model version is one `<snapshot>_domain.zip`
+that holds the fitted artifacts and a manifest; eosquality checks the manifest when it
+loads the file. The version is in the file name, so old and new major versions sit side by
+side, as with eosframes. The store holds only models whose training sets are stored in
+their eosvc storage: a model without them cannot get an eosquality file. The older layout
+(`scores_<set>_1000_<snapshot>.csv` and `artifacts_<model_id>/`) is no longer used.
 
 ## Reading the table with the connector
 

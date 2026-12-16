@@ -4,18 +4,17 @@ Both tools write their outputs to the ``eosvc-public`` bucket, computed on the
 reference library (``ersilia_reference_library_v0`` = reference_library_1M_v0):
 
 * eosframes: ``eosframes/output/ersilia_reference_library_v0/<snapshot>_transformer.json``
-* eosquality: five score files ``eosquality/output/scores_<set>_1000_<snapshot>.csv``
-  (sets: drugs, inert, molecules, np_large, synthetic) plus the fitted
-  artifacts in ``eosquality/output/artifacts_<model_id>/``. The artifacts folder
-  carries no version in its name, so the version is read from
-  ``artifacts_<model_id>/shared/metadata.json``.
+* eosquality: ``eosquality/output/ersilia_reference_library_v0/<snapshot>_domain.zip``,
+  one file per model version (eosquality 0.4 and later). The zip carries its own
+  manifest, which eosquality checks when it loads the file.
 
-A snapshot counts as complete only when every expected file exists (and, for
-eosquality, the artifacts belong to the same version). Findings per calculation:
+Each calculation stores one file per snapshot, with the version in its name, so a
+snapshot counts as complete when its file exists and is not empty. Findings per
+calculation:
 
 * confirmed           - complete in S3, Done in Airtable
 * untracked_complete  - complete in S3, Airtable not Done (proposes Done)
-* incomplete          - some files missing, or artifacts from another version
+* incomplete          - the file exists but is empty (an upload that failed)
 * done_but_missing    - Done in Airtable, nothing in S3: the output was there and
                         has been removed, so it proposes Deleted
 * s3_without_row      - output for a snapshot with no Airtable row
@@ -41,9 +40,11 @@ from _precalc import HUMAN_DECISIONS, add_source_args, load_records
 
 BUCKET = "eosvc-public"
 LIBRARY_ID = "ersilia_reference_library_v0"
-FRAMES_PREFIX = f"eosframes/output/{LIBRARY_ID}/"
-QUALITY_PREFIX = "eosquality/output/"
-QUALITY_SETS = ("drugs", "inert", "molecules", "np_large", "synthetic")
+# Store layout per calculation: S3 prefix and the suffix after the snapshot name.
+STORES = {
+    "eosframes": (f"eosframes/output/{LIBRARY_ID}/", "_transformer.json"),
+    "eosquality": (f"eosquality/output/{LIBRARY_ID}/", "_domain.zip"),
+}
 
 SNAP = r"(eos[0-9][a-z0-9]{3}_v\d+)"
 
@@ -60,58 +61,25 @@ def aws(args: list[str], profile: str | None) -> str:
     return proc.stdout
 
 
-def list_frames(bucket: str, profile: str | None) -> set[str]:
-    """Return the snapshots that have an eosframes transformer in S3."""
-    out = aws(["s3", "ls", f"s3://{bucket}/{FRAMES_PREFIX}"], profile)
-    return set(re.findall(SNAP + r"_transformer\.json", out))
+def list_store(calc: str, bucket: str, profile: str | None) -> dict[str, int]:
+    """Return the snapshots stored for ``calc`` in S3, with each file's size in bytes."""
+    prefix, suffix = STORES[calc]
+    out = aws(["s3", "ls", f"s3://{bucket}/{prefix}"], profile)
+    pattern = r"^\S+\s+\S+\s+(\d+)\s+" + SNAP + re.escape(suffix) + r"$"
+    return {
+        snap: int(size) for size, snap in re.findall(pattern, out, flags=re.MULTILINE)
+    }
 
 
-def list_quality(bucket: str, profile: str | None) -> dict[str, dict]:
-    """Return, per snapshot, which eosquality score sets exist and the artifacts version."""
-    out = aws(["s3", "ls", f"s3://{bucket}/{QUALITY_PREFIX}"], profile)
-    snaps: dict[str, dict] = {}
-    for kind, snap in re.findall(r"scores_(\w+?)_1000_" + SNAP + r"\.csv", out):
-        snaps.setdefault(snap, {"sets": set(), "artifacts_version": None})["sets"].add(
-            kind
-        )
-    artifact_models = set(re.findall(r"PRE artifacts_(eos[0-9][a-z0-9]{3})/", out))
-    versions = {}
-    for model_id in sorted(artifact_models):
-        key = f"s3://{bucket}/{QUALITY_PREFIX}artifacts_{model_id}/shared/metadata.json"
-        raw = aws(["s3", "cp", key, "-"], profile)
-        try:
-            versions[model_id] = json.loads(raw).get("version")
-        except json.JSONDecodeError:
-            versions[model_id] = None
-    for snap, info in snaps.items():
-        info["artifacts_version"] = versions.get(snap.split("_")[0])
-    return snaps
-
-
-def quality_complete(snap: str, info: dict | None) -> tuple[bool, str]:
-    """Decide whether eosquality is complete for ``snap`` and say why not."""
-    if not info:
-        return False, "no score files"
-    missing = sorted(set(QUALITY_SETS) - info["sets"])
-    version = snap.split("_")[1]
-    if missing:
-        return False, f"missing score sets: {', '.join(missing)}"
-    if info["artifacts_version"] != version:
-        return False, f"artifacts are for {info['artifacts_version'] or 'no version'}"
-    return True, "5/5 score sets, artifacts match"
-
-
-def check(records: list[dict], frames: set, quality: dict, only: set | None) -> dict:
+def check(records: list[dict], stores: dict, only: set | None) -> dict:
     """Compare S3 contents with Airtable for eosframes and eosquality.
 
     Parameters
     ----------
     records : list of dict
         Normalised Precalculations rows.
-    frames : set of str
-        Snapshots with an eosframes transformer in S3.
-    quality : dict
-        Snapshot -> {"sets", "artifacts_version"} for eosquality.
+    stores : dict
+        Calculation -> {snapshot: file size in bytes} found in S3.
     only : set of str, optional
         Restrict the check to these snapshots.
 
@@ -136,15 +104,15 @@ def check(records: list[dict], frames: set, quality: dict, only: set | None) -> 
             continue
         seen.add(snap)
         for calc in ("eosframes", "eosquality"):
-            if calc == "eosframes":
-                complete = snap in frames
-                partial, why = (
-                    False,
-                    "transformer found" if complete else "no transformer",
-                )
+            size = stores[calc].get(snap)
+            complete = bool(size)
+            partial = size == 0
+            if size is None:
+                why = "no file"
+            elif size == 0:
+                why = "empty file"
             else:
-                complete, why = quality_complete(snap, quality.get(snap))
-                partial = snap in quality and not complete
+                why = f"file found ({size:,} bytes)"
             status = row.get(calc)
             item = {"snapshot": snap, "airtable": status, "detail": why}
             if complete and status == "Done":
@@ -178,10 +146,9 @@ def check(records: list[dict], frames: set, quality: dict, only: set | None) -> 
                     }
                 )
     if not only:
-        for snap in sorted(frames - seen):
-            result["eosframes"]["s3_without_row"].append({"snapshot": snap})
-        for snap in sorted(set(quality) - seen):
-            result["eosquality"]["s3_without_row"].append({"snapshot": snap})
+        for calc in ("eosframes", "eosquality"):
+            for snap in sorted(set(stores[calc]) - seen):
+                result[calc]["s3_without_row"].append({"snapshot": snap})
     result["proposals"] = proposals
     return result
 
@@ -233,14 +200,13 @@ def main() -> None:
         unknown = only - {r["snapshot"] for r in records}
         if unknown:
             sys.exit(f"ERROR: not in Precalculations: {', '.join(sorted(unknown))}")
-    frames = list_frames(args.bucket, args.profile)
-    quality = list_quality(args.bucket, args.profile)
-    if not frames or not quality:
+    stores = {calc: list_store(calc, args.bucket, args.profile) for calc in STORES}
+    if not all(stores.values()):
         sys.exit(
             "ERROR: an S3 listing came back empty. That means the wrong bucket or "
             "profile, not that every output was deleted. Nothing is proposed."
         )
-    result = check(records, frames, quality, only)
+    result = check(records, stores, only)
     print_summary(result)
     if args.json:
         with open(args.json, "w") as fh:

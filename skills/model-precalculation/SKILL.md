@@ -148,10 +148,11 @@ Keep it short. The user wants to know what to run next, not every snapshot name.
    python scripts/check_s3.py --airtable <saved.json> --snapshot <snapshot> [--profile <aws profile>]
    ```
 
-   - "complete in S3": propose **Done**. For eosquality this needs all 5 score sets and
-     artifacts whose recorded version matches the snapshot.
-   - "INCOMPLETE in S3": report what is missing (a score set, or artifacts from another
-     version, which means a newer run overwrote them) and leave the status unchanged.
+   - "complete in S3": propose **Done**. Each calculation stores one file per snapshot
+     (`<snapshot>_transformer.json` for eosframes, `<snapshot>_domain.zip` for eosquality),
+     so complete means that file exists and is not empty.
+   - "INCOMPLETE in S3": the file is empty, so an upload failed. Report it and leave the
+     status unchanged.
    - Nothing in S3: report it and leave the status unchanged.
 3. For **olinda**, no automatic check exists yet. Ask the user where the output is, check
    that it exists and is not empty, then propose **Done**.
