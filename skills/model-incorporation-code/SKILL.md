@@ -312,9 +312,13 @@ Rules (details in `references/template-structure.md`):
   hydration free energy in kcal/mol, where more negative = more solvated). Leave
   **empty** (not the word "none") for sampling models and for representation models
   with abstract latent dimensions (e.g. neural embeddings like UniMol) where
-  individual dimensions have no interpretable direction. For fingerprint-based
-  representations (e.g. Morgan counts), use `high` since a higher value means more of
-  that structural feature is present. Standard deviations, variances and uncertainties
+  individual dimensions have no interpretable direction. Fingerprints are `high`,
+  whether counts (e.g. Morgan counts) or 0/1 bit vectors (e.g. Morgan bits, Avalon),
+  since a higher value means more of that structural feature. Pixels of a descriptor
+  grid such as MolMap (eos6m4j) take the direction of the descriptor or bit they map
+  to; pixels that map to no feature, such as padding that is always 0, are left
+  empty, and so are grid or image embeddings whose pixels map to no named feature.
+  Standard deviations, variances and uncertainties
   reported next to a prediction (e.g. `pka_stddev`, aleatoric and epistemic
   uncertainty) are `high`, because a larger value means more spread. Projection
   coordinates (e.g. PCA or t-SNE axes) are left empty.
