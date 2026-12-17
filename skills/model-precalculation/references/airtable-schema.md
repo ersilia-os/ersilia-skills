@@ -1,6 +1,7 @@
 # Airtable "Precalculations" table: schema and rules
 
-Verified against the live base on 2026-11-26. Re-check with `list_tables_for_base` and
+Verified against the live base on 2026-11-26; reference_library_1M_v0 options re-checked
+on 2026-12-17. Re-check with `list_tables_for_base` and
 `get_table_schema` if a call fails or a status name looks unfamiliar. Field IDs survive
 renames, names do not.
 
@@ -23,7 +24,7 @@ PATCH releases reuse the same snapshot, so they never create new work.
 | Model (from Models) | `fldJYb7vMzwyVnF7V` | link | to Models |
 | Current Snapshot | `fld1WFzxd2rQqcXne` | lookup | the model's current Snapshot Key, from Models |
 | Version | `fldwZE0kglPtLcYE9` | formula | `Latest` if Snapshot = Current Snapshot, else `Superseded` |
-| reference_library_1M_v0 | `fldF6jXSJpBgEQUVE` | single select | To do, Raw, Isaura, Not required, Deleted |
+| reference_library_1M_v0 | `fldF6jXSJpBgEQUVE` | single select | To do, Raw, Isaura, Not required, Deleted, Too slow, Ongoing (last two added 2026-12-17) |
 | eosframes | `fldSSgZLmzvbEZoCO` | single select | Blocked, To do, Done, Not required, Deleted |
 | eosquality | `fldSnnMv8wmb1hijH` | single select | Blocked, To do, Done, Not required, Deleted |
 | olinda | `fldR5bzI73bQe6F6J` | single select | To do, Done, Not required, Deleted |
@@ -45,6 +46,8 @@ Choice IDs used by the automations:
 | reference_library_1M_v0 | Isaura | `sell99os7RMPBLNgW` |
 | reference_library_1M_v0 | Not required | `selDMCjBvLszHPQiz` |
 | reference_library_1M_v0 | Deleted | `selaJUnT36MaaNhT4` |
+| reference_library_1M_v0 | Too slow | `seluxjnp5k6zfmtRT` |
+| reference_library_1M_v0 | Ongoing | `selWQHQjyUT2ZtHJa` |
 | eosframes | Blocked | `selHn0Rya0lZOLe5M` |
 | eosquality | Blocked | `selNZM5WzqHX92T7C` |
 | eosframes, eosquality | To do | `sel7jh1huEsvR8aWS` |
@@ -56,6 +59,7 @@ Choice IDs used by the automations:
 | To do | Required and ready to run (all dependencies met) |
 | Blocked | Required, but waiting for a dependency (see below) |
 | Ongoing | Someone is running it now |
+| Too slow | Tried, but the run is too slow to finish on the computers available; not queued (reference_library_1M_v0 only, added 2026-12-17) |
 | Raw | Computed, output stored locally, not yet pushed to isaura |
 | Isaura | Computed and stored in isaura |
 | Done | Computed (columns that are not stored in isaura) |
