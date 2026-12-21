@@ -48,16 +48,16 @@ from datetime import datetime
 from typing import Any
 
 from _common import (
+    URL_REGEX,
     extract_arxiv_ids,
     extract_dois,
     normalise_url,
     read_json,
+    strip_unbalanced_tail,
     validate_item,
     warn,
     write_json,
 )
-
-URL_REGEX = re.compile(r"https?://[^\s\)\"<>|\]]+")
 
 # Senders we treat as Scholar alerts.
 SCHOLAR_SENDERS = {
@@ -128,7 +128,7 @@ def extract_urls(text: str) -> list[str]:
     seen: set[str] = set()
     out: list[str] = []
     for raw in URL_REGEX.findall(text or ""):
-        unwrapped = unwrap_scholar_redirect(raw)
+        unwrapped = unwrap_scholar_redirect(strip_unbalanced_tail(raw))
         nu = normalise_url(unwrapped)
         if not nu or nu in seen or should_skip_url(unwrapped):
             continue
@@ -244,7 +244,7 @@ def parse_entries(body_text: str) -> list[dict[str, str]]:
             "title": title,
             "authors": parts[1] if len(parts) > 2 else "",
             "venue": parts[2] if len(parts) > 3 else "",
-            "url": unwrap_scholar_redirect(m.group(0).rstrip(").,")),
+            "url": unwrap_scholar_redirect(strip_unbalanced_tail(m.group(0))),
         })
     return entries
 

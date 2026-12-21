@@ -2,8 +2,8 @@
 
 The canonical home for digests is `github.com/ersilia-os/digests` at path
 `literature/YY-MM-DD-literature-digest.md`. Before generating a new digest the skill
-runs this script to detect any existing digest dated within the last N days (default
-7). If one exists, the skill **stops**: re-running would clobber recent published work.
+runs this script to detect any existing digest dated fewer than N days ago (default
+7; last week's digest, dated exactly 7 days ago, does not block). If one exists, the skill **stops**: re-running would clobber recent published work.
 
 The script uses the `gh` CLI to query the GitHub contents API — `gh` must be on PATH
 and authenticated (`gh auth status`).
@@ -108,7 +108,9 @@ def find_recent_remote(
         d = parse_filename_date(name)
         if d is None:
             continue
-        if d >= cutoff:
+        # Strictly after the cutoff: last week's digest, dated exactly N days ago,
+        # must not block this week's run.
+        if d > cutoff:
             candidates.append((d, entry))
     if not candidates:
         return None, None
@@ -124,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--path", default="literature",
                    help="subdirectory inside the repo")
     p.add_argument("--days", type=int, default=7,
-                   help="A digest dated within this many days of today blocks a new run")
+                   help="A digest dated fewer than this many days before today blocks a new run")
     p.add_argument("--ref", default="main",
                    help="branch or tag to query (default: main)")
     args = p.parse_args(argv)

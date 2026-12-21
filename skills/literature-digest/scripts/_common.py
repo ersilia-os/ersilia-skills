@@ -105,6 +105,27 @@ def normalise_doi(raw: str | None) -> str | None:
 # the first "." truncates real DOIs such as 10.1021/acs.jmedchem.6c00791 to 10.1021/acs.)
 DOI_REGEX = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>`?#]+)", re.IGNORECASE)
 
+# A URL may hold balanced parentheses: Lancet and Cell Press article paths carry PIIs such as
+# PIIS0140-6736(26)01234-5. A pattern that stopped at the first ")" truncated them, and every
+# article in a table-of-contents email collapsed onto one prefix and was deduplicated away
+# (2026-12-22: 26 Lancet papers became 1). An unbalanced closing ")" is still left out.
+URL_REGEX = re.compile(r"https?://(?:[^\s()\"<>|\]]|\([^\s()\"<>|\]]*\))+")
+
+
+def strip_unbalanced_tail(text: str) -> str:
+    """Trim trailing punctuation from a URL or DOI match.
+
+    A trailing ")" goes only when it has no "(" partner, so "(see https://x.org/a)" loses
+    its closing bracket while "10.1016/S0140-6736(26)" keeps its own.
+    """
+    while text:
+        unbalanced = text[-1] == ")" and text.count(")") > text.count("(")
+        if text[-1] in ".,;:]}'\"" or unbalanced:
+            text = text[:-1]
+        else:
+            break
+    return text
+
 # Publisher article URLs append page-id or slug segments after the DOI. Trim them.
 _ACS_DOI = re.compile(r"^(10\.1021/[^/]+)/.+$")
 _OUP_DOI = re.compile(r"^(10\.1093/[^/]+/[^/]+)/.+$")
@@ -124,7 +145,7 @@ def extract_dois(text: str) -> list[str]:
     seen: set[str] = set()
     out: list[str] = []
     for match in DOI_REGEX.findall(text or ""):
-        d = normalise_doi(match.rstrip(".,;:)]}'\""))
+        d = normalise_doi(strip_unbalanced_tail(match))
         d = _trim_publisher_suffix(d) if d else d
         if d and d not in seen:
             seen.add(d)

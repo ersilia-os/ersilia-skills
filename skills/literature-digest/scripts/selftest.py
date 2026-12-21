@@ -17,6 +17,7 @@ from datetime import date
 from pathlib import Path
 
 from _common import extract_dois
+from check_recent_digest import find_recent
 from enrich_abstracts import doi_candidates, enrich, strip_markup
 from dedup_and_rank import _hub_fit, parse_landscape, parse_lmic, score_item, select_pool
 from fetch_gmail import normalise_thread
@@ -197,6 +198,65 @@ def main() -> int:
             "Enrichment fills abstracts, retitles only placeholder Slack items, leaves the rest",
             (gained, [it["title"] for it in items], [it["abstract"] for it in items]),
             (2, ["Real title", "Kept title", "Has one", "Unresolvable"], ["Real abstract.", "B abstract.", "Existing.", None]),
+        )
+    )
+
+    # 2026-12-22: URLs stopped at the first ")", so every Lancet PII link in a ToC email
+    # collapsed onto one prefix and 26 papers were deduplicated into 1.
+    lancet = {
+        "id": "t-lancet", "subject": "The Lancet: new issue", "sender": "alerts@thelancet.com",
+        "sender_name": "The Lancet", "date": "2026-12-18", "snippet": "",
+        "body_text": "\n".join([
+            (
+                "First article about malaria vaccines | A Author | Lancet | "
+                "https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(26)01234-5/fulltext"
+            ),
+            (
+                "Second article about tuberculosis care | B Author | Lancet | "
+                "https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(26)05678-9/fulltext"
+            ),
+        ]),
+    }
+    results.append(
+        check(
+            "Lancet PII URLs keep their parentheses, one item per article",
+            [it["url"] for it in normalise_thread(lancet)],
+            [
+                "https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(26)01234-5/fulltext",
+                "https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(26)05678-9/fulltext",
+            ],
+        )
+    )
+    results.append(
+        check(
+            "Slack link in prose drops the unbalanced closing bracket",
+            [it["url"] for it in normalise_message(
+                {"text": "Nice paper (https://doi.org/10.1038/s41586-026-11422-6).", "ts": "1797202900.0"}
+            )],
+            ["https://doi.org/10.1038/s41586-026-11422-6"],
+        )
+    )
+    results.append(
+        check(
+            "DOI keeps its own balanced parentheses",
+            extract_dois("doi:10.1016/S0140-6736(26)01234-5."),
+            ["10.1016/s0140-6736(26)01234-5"],
+        )
+    )
+
+    # 2026-12-21: last week's digest, dated exactly 7 days earlier, blocked a normal weekly run.
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "26-12-14-literature-digest.md").write_text("x")
+        last_week = find_recent(d, 7, today=date(2026, 12, 21))
+        (d / "26-12-15-literature-digest.md").write_text("x")
+        six_days = find_recent(d, 7, today=date(2026, 12, 21))
+    results.append(
+        check(
+            "Gate C ignores a digest dated exactly N days ago, blocks one inside the window",
+            (last_week, six_days.name if six_days else None),
+            (None, "26-12-15-literature-digest.md"),
         )
     )
 

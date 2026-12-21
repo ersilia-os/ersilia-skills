@@ -30,16 +30,17 @@ from datetime import datetime, timezone
 from typing import Any
 
 from _common import (
+    URL_REGEX,
     extract_arxiv_ids,
     extract_dois,
     normalise_url,
     read_json,
+    strip_unbalanced_tail,
     validate_item,
     warn,
     write_json,
 )
 
-URL_REGEX = re.compile(r"https?://[^\s\)\"<>|]+")
 # Slack puts URLs as <url|label>; strip the label.
 SLACK_LINK_REGEX = re.compile(r"<(?P<url>https?://[^|>]+)(?:\|[^>]*)?>")
 
@@ -55,6 +56,7 @@ def extract_urls(text: str) -> list[str]:
             seen.add(nu)
             out.append(u)  # preserve original for the URL field
     for raw in URL_REGEX.findall(text or ""):
+        raw = strip_unbalanced_tail(raw)
         nu = normalise_url(raw)
         if nu and nu not in seen:
             seen.add(nu)

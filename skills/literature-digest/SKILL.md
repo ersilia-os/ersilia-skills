@@ -138,8 +138,8 @@ python scripts/check_recent_digest.py --days 7
 - Only if **both** checks come back empty, continue to Step 1.
 
 The cutoff is the date encoded in the filename (`YY-MM-DD-literature-digest.md`,
-or the legacy `YY-MM-DD-digest.md`), not the filesystem mtime. A digest dated within
-the last 7 days blocks a new run.
+or the legacy `YY-MM-DD-digest.md`), not the filesystem mtime. A digest dated fewer
+than 7 days ago blocks a new run. Last week's digest, dated exactly 7 days ago, does not.
 
 ### Step 1 — Load context
 
@@ -733,8 +733,9 @@ to a headless `claude -p` on the user's Mac.
 
 Two rules for the unattended prompt:
 
-- **Gate C uses `--days 6`.** The guard counts a digest dated exactly N days ago (`d >= cutoff`),
-  so with `--days 7` last Tuesday's digest would block this Tuesday's run.
+- **Gate C uses the default `--days 7`.** Since 2026-12-22 the guard ignores a digest dated
+  exactly N days ago, so last Tuesday's digest no longer blocks this Tuesday's run. A wrapper
+  that still passes `--days 6` keeps working.
 - **Stop at any gate that would ask a question** (stale references, a digest already exists,
   a missing MCP) and log the reason. Never pass `--force` unattended.
 

@@ -2,7 +2,8 @@
 last N days.
 
 A file `digests/YY-MM-DD-digest.md` is considered "recent" iff its embedded date
-(`YY-MM-DD`) is on or after `today - N` days. We do **not** trust the filesystem mtime —
+(`YY-MM-DD`) is after `today - N` days, so a digest dated exactly N days ago (last
+week's, on a weekly cadence) does not block. We do **not** trust the filesystem mtime —
 the date in the filename is the source of truth.
 
 Output:
@@ -66,7 +67,9 @@ def find_recent(digests_dir: Path, days: int, today: date | None = None) -> Path
         d = parse_filename_date(entry.name)
         if d is None:
             continue
-        if d >= cutoff:
+        # Strictly after the cutoff: last week's digest, dated exactly N days ago,
+        # must not block this week's run.
+        if d > cutoff:
             candidates.append((d, entry))
     if not candidates:
         return None
@@ -84,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument(
         "--days", type=int, default=7,
-        help="A digest dated within this many days of today is 'recent' (default: 7).",
+        help="A digest dated fewer than this many days before today is 'recent' (default: 7).",
     )
     args = p.parse_args(argv)
 
