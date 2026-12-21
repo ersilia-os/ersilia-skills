@@ -53,10 +53,7 @@ A repository LICENSE covers code.
   - DrugBank full database: `CC-BY-NC-4.0`.
   - ZINC and ZINC-derived corpora: `NOASSERTION` (ZINC publishes no licence).
   - PubChem: `NOASSERTION`, unless the depositor states terms.
-  - COCONUT: `CC0-1.0`. NCATS OpenData: `CC0-1.0` (its portal's terms); when a paper
-    publishes the same data under a stricter licence (CC BY-NC-ND), quote it in the notes.
-  - Tox21 challenge data: `LicenseRef-US-Gov-Public-Domain`, with the Tox21 data page as
-    source. TDC's `CC-BY-4.0` for the same sets is a relabel, so the origin wins.
+  - COCONUT: `CC0-1.0`. NCATS OpenData: `CC0-1.0` (its portal's terms).
 - Data released only as a paper's supplementary files carries the paper's licence.
 - An aggregator that relabels a whole collection (TDC, `CC-BY-4.0`) can be recorded,
   except for any dataset whose origin is known to be more restrictive: that dataset keeps
@@ -74,24 +71,10 @@ A repository LICENSE covers code.
 - **Rows from several sources in one file**, with no per-row origin (an Ersilia-compiled
   library, positives from one database and negatives from another): record the `AND` of
   the known licences, and name any source whose terms could not be found in the notes.
-  Do not add a licence that covers only some of the sources: a file mixing ChEMBL and
-  PubChem rows is `CC-BY-SA-3.0`, with the PubChem depositors that state no terms named in
-  the notes; `CC0-1.0` applies only when every row comes from a CC0 depositor (NCATS).
-- **A paper deposit with new labels on public structures** carries the deposit's or the
-  paper's licence **and** the licences of the structures' origins, joined with `AND`
-  (`CC-BY-NC-3.0 AND CC-BY-SA-3.0` for new labels on ChEMBL structures). Name the origins
-  in the caveat as well. GDB is the exception (see the rulings below).
-- **The licence follows the file that is stored.** When the authors' deposit is stricter than
-  the origins of its measurements, store the deposit file, and record its licence, only if it
-  is exactly the table that trained the shipped weights. Otherwise store the closest rebuild
-  from the open sources, say in the caveat how it differs, and quote the deposit's terms in
-  the notes.
-- **One dataset, two redistributors.** Each record carries the terms of the copy it stores,
-  `AND` the origin's licence (ChEMBL: `CC-BY-SA-3.0`), and a note naming the other record
-  that stores the other copy.
+- **A paper deposit with new labels on public structures** takes the deposit's or the
+  paper's licence. The structures' origins go in the caveat.
 - **Conflicting statements** (a model card saying MIT, the dataset card saying
-  CC-BY-NC-4.0, a preprint saying non-commercial and the published article CC BY): record
-  the data's own statement, or the final release's, and quote the other in the notes.
+  CC-BY-NC-4.0): record the data's own statement and quote the other in the notes.
 - **The data's terms can be stricter than the model's.** If the data is non-commercial and
   the model's `metadata.yml` licence is not, say so in the summary for the PR; changing the
   metadata is the user's decision.
@@ -126,22 +109,12 @@ Licence fields, on every manifest and provenance row:
   stored publicly as `LicenseRef-Enamine-Terms-of-Use`: the same rows are already public in
   the model's checkpoints and in Ersilia's maintained inputs.
 - Molport compound lists are `CC-BY-NC-4.0`, from Molport's own Hugging Face dataset card.
-- GuacaMol is `CC-BY-4.0 AND CC-BY-SA-3.0`: its figshare deposit and ChEMBL 24, which it
-  derives from. The same applies to other deposits that relabel ChEMBL subsets. This
-  replaces the earlier ruling, which recorded the deposit's licence alone with a note.
+- GuacaMol is `CC-BY-4.0` (its figshare deposit), with a note that it derives from ChEMBL 24
+  (`CC-BY-SA-3.0`). The same applies to other deposits that relabel ChEMBL subsets.
 - A training set that inference also needs (an applicability-domain reference) is stored in
   both `model/checkpoints/` and `fit/training_data/`.
 - Models with byte-identical weights each store their own copy of the training file, so
   every record stands on its own.
-
-### Rulings to keep (Tiago, 11 December 2026)
-
-- **GDB.** Small samples of GDB molecules published with new labels in a paper (a few
-  thousand to about 100,000, not the database) are treated like QM7/QM8: no GDB terms; name
-  GDB in the caveat. Whole GDB subsets searched or enumerated at run time keep
-  `LicenseRef-GDB-Terms-of-Use`.
-- **DrugBank-derived labels** keep `CC-BY-NC-4.0`; name the other sources (PharmaPendium,
-  Leadscope) in the notes.
 
 ## Public or private bucket
 
