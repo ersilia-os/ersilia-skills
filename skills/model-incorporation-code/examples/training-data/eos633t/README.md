@@ -4,7 +4,10 @@ This folder records the data this model was trained on, or why there is none.
 Nothing was re-standardised, re-split or re-binarised; SMILES are as published
 upstream. The licence below is the licence of the DATA, not of the model code.
 
-Task: Sampling / Generation
+## Status
+
+- Status: `partial` (some outputs or dependencies stored, others recorded without a file)
+- Task: Sampling / Generation
 
 ## Data dependencies
 
