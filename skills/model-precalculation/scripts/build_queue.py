@@ -5,6 +5,9 @@ For every calculation column, list the snapshots that are:
 * ready     - status "To do" and every dependency is met
 * blocked   - status "Blocked" (or "To do" with an unmet dependency)
 * ongoing   - status "Ongoing"
+* too slow  - status "Too slow": the run was tried and found too slow, so it is
+              not queued. Dependent calculations stay Blocked; the summary counts
+              them so they are not mistaken for work that will unblock soon.
 
 It also flags rows where the table contradicts the dependency rules, for
 example eosframes marked To do while reference_library_1M_v0 is not yet in
@@ -84,6 +87,11 @@ def build_queue(
                     )
             elif status == "Blocked":
                 queue[calc]["blocked"].append(snap)
+                if (
+                    calc in DEPENDENCIES
+                    and row.get(DEPENDENCIES[calc][0]) == "Too slow"
+                ):
+                    queue[calc]["waiting_on_too_slow"].append(snap)
                 if met:
                     issues.append(
                         {
@@ -96,6 +104,8 @@ def build_queue(
                     )
             elif status == "Ongoing":
                 queue[calc]["ongoing"].append(snap)
+            elif status == "Too slow":
+                queue[calc]["too_slow"].append(snap)
             elif status and " + " in status:
                 issues.append(
                     {
@@ -113,12 +123,13 @@ def print_summary(result: dict, show: int) -> None:
     """Print a compact, human-readable queue summary."""
     print(
         f"{'calculation':<28}{'ready':>8}{'blocked':>9}{'ongoing':>9}"
-        f"{'old version':>13}"
+        f"{'too slow':>10}{'old version':>13}"
     )
     for calc, states in result["queue"].items():
         print(
             f"{calc:<28}{len(states.get('ready', [])):>8}"
             f"{len(states.get('blocked', [])):>9}{len(states.get('ongoing', [])):>9}"
+            f"{len(states.get('too_slow', [])):>10}"
             f"{len(states.get('superseded', [])):>13}"
         )
     print(
@@ -128,11 +139,20 @@ def print_summary(result: dict, show: int) -> None:
         "failed. Pass --include-superseded to queue it anyway."
     )
     for calc, states in result["queue"].items():
-        for state in ("ongoing", "ready"):
+        waiting = len(states.get("waiting_on_too_slow", []))
+        if waiting:
+            parent = DEPENDENCIES[calc][0]
+            print(
+                f"{calc}: {waiting} of the blocked rows wait on a {parent} "
+                "marked Too slow, so they will not unblock on their own."
+            )
+    for calc, states in result["queue"].items():
+        for state in ("ongoing", "too_slow", "ready"):
             snaps = states.get(state, [])
             if snaps:
                 more = f" (+{len(snaps) - show} more)" if len(snaps) > show else ""
-                print(f"\n{calc} - {state}: " + ", ".join(snaps[:show]) + more)
+                label = state.replace("_", " ")
+                print(f"\n{calc} - {label}: " + ", ".join(snaps[:show]) + more)
     if result["issues"]:
         print(f"\n{len(result['issues'])} row(s) contradict the dependency rules:")
         for i in result["issues"]:

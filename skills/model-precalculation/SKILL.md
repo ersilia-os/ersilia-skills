@@ -58,6 +58,11 @@ Each piece of the system does one job:
   Explain why instead.
 - **Do not reset Ongoing rows on your own.** Someone may be running them. Report them and
   let the user decide.
+- **Too slow is a decision, not a failure.** A reference library marked Too slow was tried
+  and set aside. Do not queue it or offer to start it unless the user asks. If isaura later
+  holds the full count, `reconcile` proposes Isaura as usual. Its eosframes and eosquality
+  stay Blocked: report them as waiting on a Too slow run, and ask the user before proposing
+  Not required for them.
 
 ## Inputs
 
@@ -97,13 +102,14 @@ python scripts/build_queue.py --airtable <saved.json> [--calc eosframes] [--json
 
 Report, in this order:
 
-1. A table of ready / blocked / ongoing / old-version counts per calculation. The queue only
+1. A table of ready / blocked / ongoing / too-slow / old-version counts per calculation. The queue only
    includes rows whose Version is **Latest**. "Old version" counts pending work on superseded
    rows. The "Close pending work on superseded versions" automation normally sets that work
    to Not required, so a non-zero count means the automation is off or failed: say so, check
    it in Airtable, and offer to set the rows to Not required. Pass `--include-superseded` only
    if the user really wants to compute an old version.
-2. What is ongoing, so nobody starts it twice.
+2. What is ongoing, so nobody starts it twice, and how many blocked rows wait on a
+   reference library marked Too slow (they will not unblock on their own).
 3. What is ready, newest snapshots first if the user asks for a short list.
 4. Rows that break the dependency rules, with the proposed fix. For "Blocked but dependency
    is met", the fix is To do. For "To do but dependency not met", the fix is Blocked. Offer to
@@ -148,10 +154,11 @@ Keep it short. The user wants to know what to run next, not every snapshot name.
    python scripts/check_s3.py --airtable <saved.json> --snapshot <snapshot> [--profile <aws profile>]
    ```
 
-   - "complete in S3": propose **Done**. For eosquality this needs all 5 score sets and
-     artifacts whose recorded version matches the snapshot.
-   - "INCOMPLETE in S3": report what is missing (a score set, or artifacts from another
-     version, which means a newer run overwrote them) and leave the status unchanged.
+   - "complete in S3": propose **Done**. Each calculation stores one file per snapshot
+     (`<snapshot>_transformer.json` for eosframes, `<snapshot>_domain.zip` for eosquality),
+     so complete means that file exists and is not empty.
+   - "INCOMPLETE in S3": the file is empty, so an upload failed. Report it and leave the
+     status unchanged.
    - Nothing in S3: report it and leave the status unchanged.
 3. For **olinda**, no automatic check exists yet. Ask the user where the output is, check
    that it exists and is not empty, then propose **Done**.

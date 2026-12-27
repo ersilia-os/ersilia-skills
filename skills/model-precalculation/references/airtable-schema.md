@@ -1,6 +1,7 @@
 # Airtable "Precalculations" table: schema and rules
 
-Verified against the live base on 2026-11-26. Re-check with `list_tables_for_base` and
+Verified against the live base on 2026-11-26; reference_library_1M_v0 options re-checked
+on 2026-12-17. Re-check with `list_tables_for_base` and
 `get_table_schema` if a call fails or a status name looks unfamiliar. Field IDs survive
 renames, names do not.
 
@@ -23,7 +24,7 @@ PATCH releases reuse the same snapshot, so they never create new work.
 | Model (from Models) | `fldJYb7vMzwyVnF7V` | link | to Models |
 | Current Snapshot | `fld1WFzxd2rQqcXne` | lookup | the model's current Snapshot Key, from Models |
 | Version | `fldwZE0kglPtLcYE9` | formula | `Latest` if Snapshot = Current Snapshot, else `Superseded` |
-| reference_library_1M_v0 | `fldF6jXSJpBgEQUVE` | single select | To do, Raw, Isaura, Not required, Deleted |
+| reference_library_1M_v0 | `fldF6jXSJpBgEQUVE` | single select | To do, Raw, Isaura, Not required, Deleted, Too slow, Ongoing (last two added 2026-12-17) |
 | eosframes | `fldSSgZLmzvbEZoCO` | single select | Blocked, To do, Done, Not required, Deleted |
 | eosquality | `fldSnnMv8wmb1hijH` | single select | Blocked, To do, Done, Not required, Deleted |
 | olinda | `fldR5bzI73bQe6F6J` | single select | To do, Done, Not required, Deleted |
@@ -45,6 +46,8 @@ Choice IDs used by the automations:
 | reference_library_1M_v0 | Isaura | `sell99os7RMPBLNgW` |
 | reference_library_1M_v0 | Not required | `selDMCjBvLszHPQiz` |
 | reference_library_1M_v0 | Deleted | `selaJUnT36MaaNhT4` |
+| reference_library_1M_v0 | Too slow | `seluxjnp5k6zfmtRT` |
+| reference_library_1M_v0 | Ongoing | `selWQHQjyUT2ZtHJa` |
 | eosframes | Blocked | `selHn0Rya0lZOLe5M` |
 | eosquality | Blocked | `selNZM5WzqHX92T7C` |
 | eosframes, eosquality | To do | `sel7jh1huEsvR8aWS` |
@@ -56,6 +59,7 @@ Choice IDs used by the automations:
 | To do | Required and ready to run (all dependencies met) |
 | Blocked | Required, but waiting for a dependency (see below) |
 | Ongoing | Someone is running it now |
+| Too slow | Tried, but the run is too slow to finish on the computers available; not queued (reference_library_1M_v0 only, added 2026-12-17) |
 | Raw | Computed, output stored locally, not yet pushed to isaura |
 | Isaura | Computed and stored in isaura |
 | Done | Computed (columns that are not stored in isaura) |
@@ -113,12 +117,14 @@ through shows up in `build_queue.py` as "Blocked but dependency is met".
 |---|---|---|
 | reference_library_1M_v0 | isaura, bucket `isaura-public` | `reconcile_isaura.py` |
 | eosframes | `s3://eosvc-public/eosframes/output/ersilia_reference_library_v0/<snapshot>_transformer.json` | `check_s3.py` |
-| eosquality | `s3://eosvc-public/eosquality/output/scores_<set>_1000_<snapshot>.csv` (5 sets: drugs, inert, molecules, np_large, synthetic) and `artifacts_<model_id>/` | `check_s3.py` |
+| eosquality | `s3://eosvc-public/eosquality/output/ersilia_reference_library_v0/<snapshot>_domain.zip` | `check_s3.py` |
 
-The eosquality artifacts folder has no version in its name, so a new major version
-overwrites the previous one. `check_s3.py` reads the version from
-`artifacts_<model_id>/shared/metadata.json` and only counts a snapshot as complete when it
-matches.
+Since eosquality 0.4 (December 2026), each model version is one `<snapshot>_domain.zip`
+that holds the fitted artifacts and a manifest; eosquality checks the manifest when it
+loads the file. The version is in the file name, so old and new major versions sit side by
+side, as with eosframes. The store holds only models whose training sets are stored in
+their eosvc storage: a model without them cannot get an eosquality file. The older layout
+(`scores_<set>_1000_<snapshot>.csv` and `artifacts_<model_id>/`) is no longer used.
 
 ## Reading the table with the connector
 
