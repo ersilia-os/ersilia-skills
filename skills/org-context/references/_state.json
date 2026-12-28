@@ -1,23 +1,23 @@
 {
-  "last_review": "2026-12-14",
+  "last_review": "2026-12-28",
   "review_interval_days": 30,
-  "next_review_due": "2027-01-13",
+  "next_review_due": "2027-01-27",
   "files": {
     "org": {
-      "sha256": "45553fc6e442bef123a10f4041a62741aaaf69f663d8039bbbcca24866a4356c",
-      "reviewed": "2026-12-14"
+      "sha256": "cdfcbfd89ef21458877ebc6fbf37817c8edf5b8ca23a57efe3bd82869228db3b",
+      "reviewed": "2026-12-28"
     },
     "pkg": {
-      "sha256": "bf76e64d4094302f5946a1f859034145c40e748c7c3de7255f95e0f2b8ae85b1",
-      "reviewed": "2026-12-14"
+      "sha256": "1ddef658edc115f3403ee9017884f3ec8d43b2536734747ff2e2323b83706bbf",
+      "reviewed": "2026-12-28"
     },
     "ana": {
-      "sha256": "29f96b39c3e1d2b3b27dae0477d9a481e1ab175fa1b21091f2aa9a66ecb9c03b",
-      "reviewed": "2026-12-14"
+      "sha256": "bcea71799d9382fbf5581adf75d63f2f8ae76e4d1680df83094e4f9cfeaec89b",
+      "reviewed": "2026-12-28"
     },
     "mod": {
-      "sha256": "0a7c69c26106a092d99fbabf0c525dac09fa957dc13b89a43b9b862a8a6fcda3",
-      "reviewed": "2026-12-14"
+      "sha256": "b4f42cdee337eccddef4246a70fbeb166f7dd726e55a2313d77b748711b63dd2",
+      "reviewed": "2026-12-28"
     }
   },
   "review_log": [
@@ -128,6 +128,31 @@
         "https://github.com/ersilia-os/ersilia-skills/pull/101",
         "https://github.com/ersilia-os/eos-python-package/pull/4",
         "https://github.com/ersilia-os/eos-template/pull/107"
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "files": [
+        "org",
+        "pkg",
+        "ana",
+        "mod"
+      ],
+      "applied": [
+        "O1",
+        "O2",
+        "P1",
+        "A1",
+        "A2",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "prs": [
+        "https://github.com/ersilia-os/ersilia-skills/pull/107",
+        "https://github.com/ersilia-os/eos-python-package/pull/5",
+        "https://github.com/ersilia-os/eos-analysis-template/pull/7",
+        "https://github.com/ersilia-os/eos-template/pull/108"
       ]
     }
   ]
