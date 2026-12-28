@@ -43,9 +43,22 @@ from check_claude_md import Findings
 
 SKILL_REF_RES = (
     re.compile(r"`/([a-z][a-z0-9-]+)`"),
-    re.compile(r"`([a-z][a-z0-9-]+)`\s+skill\b"),
+    re.compile(r"`([a-z][a-z0-9-]+)`\s+skills?\b"),
+)
+# "the `a`, `b` and `c` skills": every name in the list is a skill.
+SKILL_LIST_RE = re.compile(
+    r"`[a-z][a-z0-9*-]+`(?:(?:,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+)`[a-z][a-z0-9*-]+`)+"
+    r"\s+skills\b"
 )
 CODE_SPAN_RE = re.compile(r"`([^`]+)`")
+
+
+def skill_refs(line: str) -> list[str]:
+    """Names that ``line`` calls skills, in order; wildcards like ``model-*`` are skipped."""
+    names = [name for rx in SKILL_REF_RES for name in rx.findall(line)]
+    for listing in SKILL_LIST_RE.findall(line):
+        names += [n for n in CODE_SPAN_RE.findall(listing) if "*" not in n]
+    return list(dict.fromkeys(names))
 
 
 def org_repos(org: str) -> dict[str, bool]:
@@ -184,24 +197,24 @@ def main(argv: list[str] | None = None) -> int:
     for t in targets:
         tid, seen = t["id"], set()
         for n, line in prose_lines(texts[t["id"]]):
-            for rx in SKILL_REF_RES:
-                for name in rx.findall(line):
-                    if name not in skills and ("skill", name) not in seen:
-                        seen.add(("skill", name))
-                        f.add(
-                            tid,
-                            "FACT-SKILL",
-                            "fix",
-                            n,
-                            f"Skill '{name}' does not exist in ersilia-skills",
-                        )
+            refs = skill_refs(line)
+            for name in refs:
+                if name not in skills and ("skill", name) not in seen:
+                    seen.add(("skill", name))
+                    f.add(
+                        tid,
+                        "FACT-SKILL",
+                        "fix",
+                        n,
+                        f"Skill '{name}' does not exist in ersilia-skills",
+                    )
 
             # A sentence can end right after a URL: drop a trailing period first.
             names = {m.rstrip(".").removesuffix(".git") for m in repo_url.findall(line)}
             names |= {
                 c
                 for c in CODE_SPAN_RE.findall(line)
-                if repo_like.match(c) and "/" not in c
+                if repo_like.match(c) and "/" not in c and c not in refs
             }
             names -= set(rules["not_repos"])
             for name in sorted(names):

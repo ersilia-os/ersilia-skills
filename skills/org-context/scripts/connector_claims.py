@@ -206,13 +206,14 @@ def compare(work: Path, rules: dict, drive_map: Path = DRIVE_MAP) -> int:
     unverified = []
     for c in claims["drive"]:
         check_drive_link(f, tid, c, seen.get(c["name"], {}), cache)
-        if local is not None:
+        # The connector knows the live drives; the desktop sync can show a leftover.
+        if c["name"] in seen:
+            obs = seen[c["name"]]
+        elif local is not None:
             status = "found" if c["name"] in local else "missing"
             obs = {"status": status, "evidence": "local Drive sync"}
         else:
-            obs = seen.get(
-                c["name"], {"status": "unverified", "evidence": "not checked"}
-            )
+            obs = {"status": "unverified", "evidence": "not checked"}
         if obs["status"] == "missing":
             f.add(
                 tid,
@@ -241,13 +242,11 @@ def compare(work: Path, rules: dict, drive_map: Path = DRIVE_MAP) -> int:
             unverified[0]["line"],
             f"{len(unverified)} shared drive(s) not verified: "
             + ", ".join(c["name"] for c in unverified),
-            "Map each to its root once (Step 3); later runs check it in one call.",
+            "Look them up by name with list_shared_drives (Step 3).",
         )
-    unlisted = (
-        sorted(set(local or []) - {c["name"] for c in claims["drive"]})
-        if local
-        else drive.get("unlisted", [])
-    )
+    unlisted = drive.get("unlisted")
+    if unlisted is None:
+        unlisted = sorted(set(local or []) - {c["name"] for c in claims["drive"]})
     unlisted = [n for n in unlisted if n not in rules["drive_ignore"]]
     if unlisted:
         f.add(

@@ -1,0 +1,19 @@
+{
+  "about": "The same label on a Drive folder and an Airtable base is not a repetition; the same instruction twice still is.",
+  "files": {
+    "org": "# Org\n\n## Drive\n\n- **Fundraising:** documentation for philanthropic fundraising efforts.\n\n## Airtable\n\n- **Fundraising:** funders, grant opportunities, and follow-up on each funder interaction.\n\n## Behaviour\n\n- **Ask, do not assume.** Check intent with the user.\n\n## Other\n\n- **Ask, do not assume.** Never guess a deadline.\n"
+  },
+  "expect": [
+    {
+      "target": "org",
+      "check": "DUP-WITHIN",
+      "title_has": "Ask, do not assume"
+    }
+  ],
+  "expect_absent": [
+    {
+      "check": "DUP-WITHIN",
+      "title_has": "Fundraising"
+    }
+  ]
+}

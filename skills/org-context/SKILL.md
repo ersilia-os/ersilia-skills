@@ -125,26 +125,22 @@ It prints each shared drive and Airtable base the org file names, with the cache
 of each drive (from `~/.claude/org-context/drive-map.json`).
 
 - **Airtable.** Call `list_bases` and record every base name verbatim.
-- **Drive, local sync.** If `extract` found a Google Drive for desktop sync, the drive
-  names come from disk and nothing else is needed for existence; still check that each
-  description fits (below).
-- **Drive, cached root.** For each drive with a root ID: `search_files` with
-  `parentId = '<root>'`, `excludeContentSnippets: true`, `pageSize: 20`. The drive is
-  `found` if the root answers. Compare its top level with the org file's description and
-  the cached `signature`; set `matches_description`. Then `get_file_permissions` on the
+- **Drive, names.** Call `list_shared_drives` (`pageSize: 50`) and match each named drive
+  exactly: listed is `found`, with its `id` as `root_id`; not listed is `missing`.
+  What you record wins over the Google Drive for desktop sync that `extract` lists, which
+  can show leftovers; the sync decides only for drives you leave out.
+- **Drive, contents.** List each drive's top level: from the local sync, or with
+  `search_files` (`parentId = '<root>'`, `excludeContentSnippets: true`, `pageSize: 20`).
+  Compare it with the org file's description and set `matches_description`.
+- **Drive, sharing.** For each drive the org file links, `get_file_permissions` on the
   root: set `shared_publicly: true` if any permission has type `anyone` or `domain`.
-- **Drive, no cached root.** The connector shows every shared-drive root as "Drive", so a
-  name cannot be looked up. Find candidate roots: `search_files` for folders modified in
-  the last 90 days (`excludeContentSnippets: true`, `pageSize: 100`), keep the
-  `parentId`s that start with `0A`, and list each root's top level as above. Propose a
-  mapping from drive name to root, citing the folders that support it, and ask the user
-  to confirm it (one AskUserQuestion, at most four drives per question). The user's own
-  My Drive is also a `0A` root: folders it holds carry `owner`; skip it. For each
-  confirmed drive run
+- If the connector has no `list_shared_drives` and there is no local sync, check the
+  drives with a known root by listing it; the rest are `unverified`, never guessed.
+- Before proposing a link for a drive the org file does not link, ask the user to confirm
+  its root, then cache it:
   `python connector_claims.py map --drive "<name>" --root <id> --signature "<top-level gist>"`.
-  An unconfirmed drive is `unverified`, never guessed.
-- A `0A` root that matches no named drive goes under `unlisted` only if its contents
-  suggest a shared organisational drive.
+- A listed drive that the org file does not name goes under `unlisted` only if its
+  contents suggest a shared organisational drive.
 
 Write `/tmp/org_context/observed.json` (format in the `connector_claims.py` docstring),
 then:
@@ -251,6 +247,7 @@ listed back to them). Apply one file at a time, on a branch, never on `main`:
   mixes with whatever branch is checked out:
   ```bash
   git -C <repo-root> fetch origin main
+  git -C <repo-root> worktree prune   # clears entries whose folder in /tmp is gone
   git -C <repo-root> worktree add -b claude-md/$(date +%F) /tmp/org_context/repos/ersilia-skills origin/main
   python apply_edits.py --ids O1,O3 --file /tmp/org_context/repos/ersilia-skills/config/CLAUDE.md
   ```
