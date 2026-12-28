@@ -33,6 +33,17 @@ finding:
 `Completed`, `Discontinued`, or `Archived`), so an archived repo missing from the table is
 still a finding.
 
+## Private repos
+
+The digest is public, so private repos are **counts only** in every chapter: no names, PR or
+issue titles, links or branch names. Totals still include them. When a finding is about one
+private repo, write `1 private repo` (for example under *Missing from registry*) and give the
+user the name in the chat instead. `upload_digest.py` refuses a digest that names one.
+
+Slack nudges may name them, because they go only to Ersilia accounts. So may a housekeeping
+issue opened in the private repo itself. The model-repo roll-up goes to `ersilia-maintenance`,
+which is public: check it for private model repos before proposing it.
+
 ## GitHub custom properties (Type & Status)
 
 `ersilia-os` publishes two **organisation custom properties** on every repo, **mirrored from
