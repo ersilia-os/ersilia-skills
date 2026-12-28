@@ -17,7 +17,9 @@ only, never mid-sentence in prose.
 
 The digest is publicly hosted. GitHub usernames (`@handle`) are already public on the repos,
 so attributing activity to a handle is fine — keep the tone factual and neutral. **Never** name
-an internal Slack channel or paste anything not already visible on GitHub.
+an internal Slack channel or paste anything not already visible on GitHub. Private repos are
+counts only: end the list with `- Private repos — {n} PRs`, or write `1 private repo` for a
+single finding (`scope.md`, *Private repos*).
 
 ## File header
 

@@ -205,9 +205,14 @@ def build_highlights(activity: dict, counts: dict, model_summary: dict) -> dict:
     Surfaces the busiest non-model repos in the window and a few notable items so the LLM
     can write 2-4 factual sentences without re-deriving them.
     """
+    # The digest is public, so private repos never reach the narrative input.
+    activity = {
+        k: [it for it in bucket or [] if not it.get("private")]
+        for k, bucket in activity.items()
+    }
     repo_counts: dict[str, int] = {}
     for bucket in activity.values():
-        for it in bucket or []:
+        for it in bucket:
             repo = it.get("repo")
             if repo:
                 repo_counts[repo] = repo_counts.get(repo, 0) + 1
@@ -307,6 +312,17 @@ def summarise_model(*buckets: list[dict]) -> dict:
     return summary
 
 
+def tag_private(items: list[dict], private: set[str]) -> list[dict]:
+    """Mark items from private repos. The public digest shows them as counts only.
+
+    A repo missing from the inventory is not in `private`; `upload_digest.py` checks the
+    names again before publishing.
+    """
+    for it in items:
+        it["private"] = it.get("repo") in private
+    return items
+
+
 def nonmodel(items: list[dict]) -> list[dict]:
     return [it for it in items if not it.get("is_model_repo")]
 
@@ -380,6 +396,12 @@ def main(argv: list[str] | None = None) -> int:
     open_prs = annotate_open(open_prs, now, args.stale_days)
     open_issues = annotate_open(open_issues, now, args.stale_days)
 
+    private = {r["name"] for r in repos if r["private"]}
+    for bucket in (
+        issues_opened, issues_closed, prs_opened, prs_merged, open_prs, open_issues,
+    ):
+        tag_private(bucket, private)
+
     model_summary = summarise_model(
         issues_opened, issues_closed, prs_opened, prs_merged, open_prs, open_issues,
     )
@@ -407,6 +429,14 @@ def main(argv: list[str] | None = None) -> int:
         "easy_candidates": sum(1 for it in nm_open_issues if it.get("easy_candidate")),
     }
 
+    # How many of the counts above come from private repos (shown as one line each).
+    private_counts = {
+        k: sum(1 for it in bucket if it["private"])
+        for k, bucket in {
+            **nm_activity, "open_prs": nm_open_prs, "open_issues": nm_open_issues,
+        }.items()
+    }
+
     strat = stratify(repos)
 
     doc = {
@@ -423,6 +453,7 @@ def main(argv: list[str] | None = None) -> int:
             "by_type": strat["by_type"],
             "by_status": strat["by_status"],
             "archived_list": strat["archived_list"],
+            "private_list": sorted(private),
             "list": repos,
         },
         "activity": nm_activity,
@@ -432,6 +463,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "model_summary": model_summary,
         "counts": counts,
+        "private_counts": private_counts,
         "highlights": build_highlights(nm_activity, counts, model_summary),
     }
 

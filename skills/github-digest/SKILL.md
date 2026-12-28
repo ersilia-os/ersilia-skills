@@ -25,7 +25,8 @@ The digest is read by the Ersilia engineering team and is **publicly hosted** on
 `ersilia-os/digests` (it auto-builds a GitHub Pages site at `ersilia-os.github.io/digests`).
 Write factually. GitHub usernames are already public on the repos, so attributing activity
 to a handle is fine; never paste anything not already visible on GitHub and never name an
-internal Slack channel in the digest body.
+internal Slack channel in the digest body. **Private repos appear as counts only**: no names,
+titles or links (see `references/scope.md`, *Private repos*).
 
 This skill is the sibling of `literature-digest` and follows the same shape: deterministic
 scripts do the fetch / reconcile / upload; the reference files carry the format and rules;
@@ -121,6 +122,8 @@ It also reads the org **custom properties** (`status`/`type`, mirrored from Airt
 attaching `gh_status`/`gh_type` to each repo and computing `repos.by_type` / `repos.by_status`
 (the Repository overview) and a `highlights` payload. Open issues are pre-flagged as easy-win
 candidates (`easy_candidate` + `easy_reasons`).
+Items from private repos carry `private: true`, `private_counts` says how many there are per
+bucket, and `repos.private_list` holds the names to keep out of the digest.
 Note the printed `connector_status` — it drives the GitHub semaphore. If a search bucket or
 the custom-property read fails the status is `partial`; render 🔴 and disclose the impact in
 the digest only if it materially affects coverage (e.g. the Registry alignment is thin).
@@ -215,6 +218,10 @@ Composition rules:
 - Apply a work-type emoji only when the label/title makes it obvious; otherwise omit.
 - Respect the caps (top 10 attention items, 5 easy wins, ~15 alignment lines) and always state
   the totals for what was truncated. Silent truncation is forbidden.
+- Private repos: one line per list with the count (`- Private repos — 30 PRs`), never a name,
+  title or link. This covers every chapter, including Highlights, Registry alignment and
+  Housekeeping, whose inputs (`health.json`, `housekeeping.json`, `nudges.json`) are not
+  tagged: check their repos against `repos.private_list`.
 - Be factual and neutral. No internal channel names, no invented labels, no padding.
 
 ### Step 6 — Render
@@ -237,6 +244,8 @@ python scripts/upload_digest.py --digest digests/{YY}-{MM}-{DD}-github-digest.md
   updates the repo `README.md` under `## GitHub digests` (idempotent, date-descending).
 - **Refuses to overwrite** an existing remote file unless `--force` (belt-and-braces with
   Gate C). On exit code 2 (already exists), surface the message and ask before `--force`.
+- **Refuses to publish a digest that names a private repo** (exit code 3), and prints the
+  lines. Replace the names with counts and run it again; `--force` does not skip this check.
 - On success it prints URLs on stdout, one per line: **line 1 is the canonical GitHub Pages
   URL** (`https://ersilia-os.github.io/digests/github/{YY-MM-DD}-github-digest.html`), line 2
   the github.com source blob, then download/README URLs. Hand the **Pages URL** to the user and
@@ -353,6 +362,7 @@ check with the user that this fits how that repo is used.
 - Keep Highlights to ≤4 sentences and Easy wins to ≤5 items. The digest is a fast read, not a report.
 - Do not list every easy_candidate verbatim — judge them; drop model requests and vague items.
 - Do not invent labels, work-types, dates, or authors. If a field is unknown, omit it.
+- Do not name private repos, or quote their PR and issue titles, in the digest.
 - Do not name internal Slack channels in the digest body. GitHub handles are fine (public).
 - Do not commit the digest to this repo's git — `digests/` is gitignored; the canonical home
   is the remote `ersilia-os/digests`.

@@ -14,6 +14,10 @@ not exist yet (first-ever GitHub digest), it is appended to the end of the READM
 
 The script refuses to overwrite an existing digest file unless `--force` is passed.
 
+The digests repo is public, so before uploading the script lists the private repos of the
+`--repo` owner and refuses a digest that names any of them. If that list cannot be read, it
+does not upload. `--force` does not skip this check.
+
 NOTE on the Jekyll site: the `github/` category must be registered once in
 `website/_config.yml` of the digests repo (a `- scope: {path: "github"}` mapping to the
 `digest` layout) for the page to render with the shared layout. The Pages workflow
@@ -26,6 +30,7 @@ Exit codes:
   page — use this for Slack and for the user), line 2 the github.com source blob, then the
   download URL (if any) and the README URL.
 - 2 if the remote digest file already exists and `--force` was not passed.
+- 3 if the digest names a private repo. The names and line numbers are on stderr.
 - 1 on any other error (auth, network, malformed input). If the file upload succeeded
   but the README update failed, exit code is also 1 and the failure reason is on stderr
   — the digest will already be visible at its `html_url`.
@@ -47,7 +52,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _common import warn
+from _common import run_gh_json, warn
 
 
 FILENAME_RE = re.compile(
@@ -68,6 +73,33 @@ def gh(args: list[str], stdin: bytes | None = None) -> subprocess.CompletedProce
     if not shutil.which("gh"):
         raise RuntimeError("gh CLI is not on PATH; install it and authenticate")
     return subprocess.run(["gh", *args], input=stdin, capture_output=True)
+
+
+def fetch_private_repos(owner: str) -> list[str]:
+    """Names of the owner's private repos. Raises RuntimeError if they cannot be listed."""
+    data, err = run_gh_json(
+        ["api", "--paginate", f"orgs/{owner}/repos?type=private&per_page=100"]
+    )
+    if data is None:
+        raise RuntimeError(f"could not list private repos of {owner!r}: {err}")
+    return [r["name"] for r in data if r.get("name")]
+
+
+def find_private_mentions(text: str, private: list[str]) -> list[tuple[int, str]]:
+    """Return (line number, repo) for each private repo named in the text.
+
+    Only whole names count, so `h3d-models` does not match inside `h3d-models-round2`.
+    """
+    patterns = [
+        (n, re.compile(rf"(?<![\w-]){re.escape(n)}(?![\w-])", re.IGNORECASE))
+        for n in private
+    ]
+    return [
+        (i, name)
+        for i, line in enumerate(text.splitlines(), 1)
+        for name, pattern in patterns
+        if pattern.search(line)
+    ]
 
 
 def get_existing_sha(repo: str, remote_path: str, ref: str) -> str | None:
@@ -274,6 +306,18 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     content_bytes = local.read_bytes()
+    try:
+        private = fetch_private_repos(args.repo.split("/", 1)[0])
+    except RuntimeError as e:
+        warn(f"{e}; not uploading, because private names cannot be checked")
+        return 1
+    mentions = find_private_mentions(content_bytes.decode("utf-8"), private)
+    if mentions:
+        for line_no, name in mentions:
+            warn(f"line {line_no} names the private repo {name!r}")
+        warn("refusing to publish; replace private repo names with counts")
+        return 3
+
     remote_path = f"{args.remote_dir.strip('/')}/{local.name}"
     commit_message = args.message or f"Add {local.name} (GitHub digest)"
 
