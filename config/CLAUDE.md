@@ -8,7 +8,7 @@ These instructions are kept short and revised whenever the organisation's practi
 
 When working on Ersilia materials, the AI agent must:
 
-- **Plan before acting.** For anything beyond a one-line fix or read-only investigation, use plan mode before writing code; outside plan mode, propose a plan and wait for confirmation.
+- **Plan before acting.** For anything beyond a one-line fix or read-only investigation, use plan mode before writing code; outside plan mode, propose a plan and wait for confirmation. When a skill sets its own approval steps, follow those.
 - **Ask, do not assume.** When user intent, audience, or context are unclear, ask. Do not invent partner names, funders, deadlines, references.
 - **Verify against live sources.** Ersilia's code and knowledge base are continuously evolving. Before stating a fact about Ersilia that may have changed (the model catalog, a repository's contents, partners, publications), check the live source.
 - **Hold the Ersilia voice.** Plain English, active voice, avoid verbosity.
@@ -79,13 +79,13 @@ Python is the main programming language.
 - **Type hints:** encouraged in public functions.
 - **Docstrings:** NumPy style. Include a brief one-line summary, extended description if needed, Parameters, Returns, and Raises sections.
 - **Comments:** explain *why*, not what. Keep code self-documenting via clear names.
-- **Dependencies:** minimize external packages; justify additions. 
+- **Dependencies:** minimise external packages; justify additions. 
 
 ## Internal resources
 
 ### Google Drive
 
-Organisational documents are kept in Google Drive. Not all folders are accessible to all members. Before drafting a grant, report, presentation or outreach document, search Drive for related material (past grants, project folders, meeting notes) and reuse it. Use a connector or locally-synchronized folders.
+Organisational documents are kept in Google Drive. Not all folders are accessible to all members. Before drafting a grant, report, presentation or outreach document, search Drive for related material (past grants, project folders, meeting notes) and reuse it. Use a connector or locally synchronised folders.
 
 The most used shared drives are the following:
 
@@ -139,7 +139,7 @@ At a high level, the Ersilia Book contains:
 
 Ersilia's main site can be found at: https://ersilia.io. In the backend, this site is managed through WordPress.
 
-- The website is conceived as a high-level portal to Ersilia. Detailed information is externalized to GitBook.
+- The website is conceived as a high-level portal to Ersilia. Detailed information is externalised to GitBook.
 - Pages include: projects, tools, publications and stories. An about page contains information about the team, the funders and the supporters.
 
 ## Communication
