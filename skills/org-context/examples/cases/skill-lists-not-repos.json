@@ -1,0 +1,47 @@
+{
+  "about": "Names in 'the `a` and `b` skills' are skills, not repositories; a missing one is reported as a skill.",
+  "files": {
+    "mod": "# Model guide\n\n## Ecosystem\n\nUse the `model-incorporation-*` and `ersilia-model-test` skills. Then use the `ersilia-fixer`, `ersilia-ghost` and `ersilia-model-test` skills. The CLI is `ersilia-absent`.\n"
+  },
+  "skills": [
+    "ersilia-model-test",
+    "ersilia-fixer"
+  ],
+  "repos": {
+    "ersilia": false
+  },
+  "expect": [
+    {
+      "target": "mod",
+      "check": "FACT-SKILL",
+      "title_has": "ersilia-ghost"
+    },
+    {
+      "target": "mod",
+      "check": "FACT-REPO",
+      "title_has": "ersilia-absent"
+    }
+  ],
+  "expect_absent": [
+    {
+      "check": "FACT-REPO",
+      "title_has": "ersilia-model-test"
+    },
+    {
+      "check": "FACT-REPO",
+      "title_has": "ersilia-fixer"
+    },
+    {
+      "check": "FACT-REPO",
+      "title_has": "ersilia-ghost"
+    },
+    {
+      "check": "FACT-SKILL",
+      "title_has": "ersilia-model-test"
+    },
+    {
+      "check": "FACT-SKILL",
+      "title_has": "incorporation"
+    }
+  ]
+}

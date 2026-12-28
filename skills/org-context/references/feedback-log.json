@@ -165,6 +165,28 @@
       "feedback": "(observed in run) run_prompt_audit.py started with a shell & died after three files; mod was never audited.",
       "kind": "process",
       "change": "SKILL.md Step 4: run the audit as a tracked background task, never with &; re-run missing files with --only."
+    },
+    {
+      "n": 23,
+      "date": "2026-12-28",
+      "feedback": "(observed in run) 'the `x` and `y` skills' was read as repositories, and one label on a Drive folder and an Airtable base was read as a repetition.",
+      "kind": "code",
+      "change": "verify_facts.py skill_refs reads plural and listed skill names; check_claude_md.py ignores a shared lead that ends in a colon.",
+      "fixture": "skill-lists-not-repos"
+    },
+    {
+      "n": 24,
+      "date": "2026-12-28",
+      "feedback": "(observed in run) git worktree add failed because an earlier run's worktree folder in /tmp was gone but still registered.",
+      "kind": "process",
+      "change": "SKILL.md Step 6: git worktree prune before worktree add."
+    },
+    {
+      "n": 25,
+      "date": "2026-12-28",
+      "feedback": "(observed in run) The Drive connector can now list shared drives by name, and the desktop sync overrode what the connector reported (the connectors self-test failed on synced machines).",
+      "kind": "process",
+      "change": "SKILL.md Step 3 uses list_shared_drives; connector_claims.py compare prefers the recorded observation over the local sync; selftest.py test_connectors covers it."
     }
   ]
 }

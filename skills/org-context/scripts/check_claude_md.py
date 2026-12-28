@@ -272,7 +272,10 @@ def check_hooks(f: Findings, t: dict, text: str, rule: dict) -> None:
 
 def similar(a: dict, b: dict, rule: dict) -> bool:
     """True if two prose units say the same thing."""
-    if rule["lead_match"] and a["lead"] and b["lead"]:
+    # A lead ending in a colon is a label ("**Fundraising:**" can name a drive and a
+    # base), not an instruction, so the same label alone does not make a repetition.
+    labels = a["lead"].endswith(":") or b["lead"].endswith(":")
+    if rule["lead_match"] and a["lead"] and b["lead"] and not labels:
         if content_words(a["lead"]) and content_words(a["lead"]) == content_words(
             b["lead"]
         ):

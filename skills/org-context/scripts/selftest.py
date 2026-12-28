@@ -272,6 +272,8 @@ def test_connectors() -> list[str]:
             if names != ["Grants", "Legal", "Platform", "Trainings"]:
                 fails.append(f"connectors: extracted drives {names}")
             write_json(work / "observed.json", observed)
+            # A desktop sync that still shows every drive must not hide what was observed.
+            write_json(work / "drive-local.json", names)
             connector_claims.main(["compare", "--work", str(work)])
         found = read_json(work / "connectors.json")
     for check, name in want:
