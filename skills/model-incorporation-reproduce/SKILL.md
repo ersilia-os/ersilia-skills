@@ -574,7 +574,7 @@ The training set is needed for novelty computation and distribution comparison.
 
 1. Check `<template>/model/framework/fit/training_data/` first: its `README.md` and
    `provenance.csv` say which data the model depends on, and any stored file is there. If the
-   folder is not local, run `conda run -n eosvc eosvc download --path fit/training_data` from
+   folder is not local, run `conda run -n eosvc eosvc download --path fit/training_data/data` from
    the template root (a private `fit` needs credentials). A dependency recorded as a pointer
    gives the URL and version to download.
 2. Check `<template>/data/` and any subdirectories for a training set file.
