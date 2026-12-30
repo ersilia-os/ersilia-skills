@@ -1,21 +1,19 @@
-# Training-data examples
+# Training-data example
 
-Real `fit/training_data/` records of Hub models, as stored in eosvc on 30 November 2026,
-with a `training_data.json` reconstructed from them. **The data files themselves are not
-included** (several are under non-commercial or proprietary terms), so
-`check_training_data.py` reports them as missing here.
+`eos42ez/training_data.json` is the record of `eos42ez`: an Annotation model with three
+outputs, all stored, and a licence read from a repository LICENSE (a weak basis). It is
+the record of the model's pull request of December 2026, with the keys `migration` and
+`ml_task` removed and a `sha256` added after each `file`.
 
-| model | case |
-|---|---|
-| `eos1soi` | Annotation, one output, file renamed to the `run_columns.csv` name |
-| `eos42ez` | Annotation, three outputs; licence from a repo LICENSE, a weak basis |
-| `eos12x7` | Annotation, nothing fitted: README and `coverage.csv` only |
-| `eos24ci` | Representation, deterministic: one `none` dependency |
-| `eos19dk` | Representation, public corpus recorded as a pointer only |
-| `eos2rd8` | Representation, two dependencies: one pointer, one small file stored |
-| `eos633t` | Sampling, proprietary Enamine fragments stored; already public in its checkpoints, so `fit` is public (`proprietary_already_public`) |
+The data files are not included (three files of 3 MB), so `check_training_data.py`
+reports them as missing here. The sha256 values are real: they were computed from the
+copies of the three files that eosvc held on 30 December 2026 under the old layout
+(`fit/training_data/<output>.csv` in `eosvc-models-public`), and their row and positive
+counts match the record.
 
-These records were built from the October 2026 collection, before approvals were recorded,
-so their READMEs have no "Approvals" section (eos633t records only its later bucket
-decision) and say "generated from Ersilia's training-data collection". A record built by
-the skill has both.
+Other cases are in the records of other models, at
+`model/framework/fit/training_data/training_data.json` in each model's repository:
+`eos12x7` (Annotation, nothing fitted), `eos24ci` (Representation, nothing fitted),
+`eos19dk` (a public dataset recorded as a pointer), `eos2rd8` (one library stored, two
+pointers) and `eos633t` (Sampling, a proprietary fragment library stored in the public
+bucket because the same file is public in its checkpoints).

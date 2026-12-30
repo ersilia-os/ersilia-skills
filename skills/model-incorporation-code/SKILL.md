@@ -9,8 +9,9 @@ description: >
   the repo (eosvc only for a folder with a file of 100 MiB or more; fit/ to eosvc once it holds training code or data), adapting main.py (its load_tool() and run_tool() functions) to
   replace the molecular-weight placeholder with real inference, creating run_columns.csv, updating install.yml with pinned versions,
   producing run_input.csv and run_output.csv by actually running the model, and
-  recording the training data and its data licence in fit/training_data/ (asking the
-  user to approve each finding), for a new model or one already in the Hub.
+  recording the training data and its data licence in fit/training_data/ (the record in
+  git, its data files in eosvc), asking the user to approve each finding, for a new
+  model or one already in the Hub.
   Trigger on phrases like "incorporate model code", "fill in the template", "adapt
   main.py", "add checkpoints", "create run_columns", "create install.yml for ersilia",
   "generate example files for ersilia model", or any request to wire a source model
@@ -108,20 +109,32 @@ Google Drive, direct URL) in the README.
      **No output** (the usual case): the folder is committed with the rest of the model.
      **A file is listed**: the whole folder goes to eosvc, never part of it.
    - `model/framework/fit/` always goes to eosvc when it holds anything beyond the template
-     skeleton (`README.md` and the `.gitkeep` files), whatever its size. Every model ends
-     up with `fit/training_data/` (Phase 7), so every model names `fit` in `access.json`.
-     Phase 7 uploads `fit/training_data`; upload training code in `fit/src/` and `fit/data/`
-     with `--path fit` only if `fit/training_data/` is not on eosvc yet, or upload those
-     subfolders one by one.
-   - For each folder on eosvc: add it to `.gitignore` under a `#eosvc managed` block
-     (`model/checkpoints/*`, `model/framework/fit/*`), name it in `access.json` (e.g.
-     `{"checkpoints": "public", "fit": "public"}`), and upload only that folder (requires the
-     `eosvc` conda environment and AWS credentials configured in `.env` or `.config`):
+     skeleton (`README.md` and the `.gitkeep` files), whatever its size, except
+     `fit/training_data/training_data.json`, the training data record, which stays in git.
+     Every model has that record (Phase 7), so every model names `fit` in `access.json`.
+     Phase 7 uploads `fit/training_data/data` and `fit/training_data/README.md`; upload
+     training code with `--path fit/src` and `--path fit/data`, one at a time. Never
+     `--path fit` or `--path fit/training_data`: eosvc uploads every file under the path,
+     so the record would end up in S3 too.
+   - For each folder on eosvc: add it to `.gitignore` under the `#eosvc managed` block,
+     name it in `access.json` (e.g. `{"checkpoints": "public", "fit": "public"}`), and
+     upload only that folder (requires the `eosvc` conda environment and AWS credentials
+     configured in `.env` or `.config`):
      ```bash
-     conda run -n eosvc eosvc upload --path checkpoints    # or --path fit
+     conda run -n eosvc eosvc upload --path checkpoints
      ```
-     Never `--path .`: it uploads both folders, and a folder kept in both git and S3 has its
-     git copy overwritten by the S3 one in CI.
+     The block is the last thing in `.gitignore`, with `model/checkpoints/*` right under
+     the marker when checkpoints go to eosvc:
+     ```
+     #eosvc managed
+     model/framework/fit/*
+     !model/framework/fit/training_data/
+     model/framework/fit/training_data/*
+     !model/framework/fit/training_data/training_data.json
+     ```
+     The Phase 7 upload script writes it, replacing older `model/framework/fit` lines.
+     Never `--path .`: it uploads both folders and the record, and a file kept in both git
+     and S3 has its git copy overwritten by any `eosvc download` of it.
      Leaving a folder out of `access.json` does not protect it: eosvc treats a missing key as
      public, and CI runs `eosvc download --path .` whenever `access.json` exists.
    - If `.gitignore` or `access.json` list a folder that now goes to git (forks made before
@@ -159,7 +172,7 @@ training code, `data/` for training data, and `results/` for output checkpoints.
 1. Copy the training script(s) into `model/framework/fit/src/`.
 2. If a data download script exists in the source repo, copy it into `model/framework/fit/data/`.
    `fit/data/` holds what retraining needs (download scripts, raw inputs); the documented
-   training set itself goes into `fit/training_data/` in Phase 7.
+   training set itself goes into `fit/training_data/data/` in Phase 7.
 3. Write `model/framework/fit/README.md` with:
    - Data source and exact download instructions
    - Exact training command and hyperparameters (from paper / source repo)
@@ -483,20 +496,31 @@ before writing the file. DO NOT FABRICATE OUTPUT VALUES.
 
 ## Phase 7 – Training data
 
-Every model gets `model/framework/fit/training_data/`, stored with eosvc. It holds the data
-the model was trained on and its licence, or the reason why there is none. Read
-`references/training-data.md` first: it holds the rules (data licence, extraction, naming,
-bucket) and the `training_data.json` format. `examples/training-data/` has one record per
-case.
+Every model has a training data record: `model/framework/fit/training_data/training_data.json`,
+kept in git. It says what data the model was trained on and under which licence, or why
+there is none. The data files go in `training_data/data/` and a one-sentence `README.md`
+that points to the record sits next to them; both are stored with eosvc, the record never.
+Read `references/training-data.md` first: it holds the rules (data licence, extraction,
+naming, bucket). The keys and values of the record are defined only in ersilia's JSON
+Schema, `ersilia/hub/content/metadata/training_data.schema.json`, where each one has a
+one-line description, and explained in the Ersilia Book
+([Training data](https://ersilia.gitbook.io/ersilia-book/ersilia-model-hub/model-contribution/model-template#training-data)).
+`examples/training-data/` has one record.
 
 **This phase is interactive.** Stop at each gate below and ask with AskUserQuestion.
 Do not extract, write or upload anything a gate covers until the user has answered it.
-Name the model and say what you found in each question, so it reads on its own. After each
-answer, add an entry to `approvals` in `training_data.json`: `gate`, `decision`, `by` (the
-user's GitHub login, `gh api user --jq .login`), `date`, and the user's `note` if any.
+Name the model and say what you found in each question, so it reads on its own. Keep the
+answers for the summary at the end of the phase: they go into the PR's review notes, not
+into the record.
 
 Scripts are in `<skill-dir>/scripts/` (`<skill-dir>` is the folder this file is in). Run
-them with the `ersilia` conda environment or any Python 3.11+; RDKit is optional.
+them with the `ersilia` conda environment or any Python 3.11+; RDKit is optional. They
+check the record with ersilia's own checker: from the installed ersilia package if it has
+it, otherwise from ersilia's master branch on GitHub. Until an ersilia release ships it,
+pass `--checker <ersilia checkout>`. The check prints the checker it used; the schema is
+in `metadata/` next to it. The scripts that write or upload only print a plan unless
+given `--yes`. After changing a script, run its self-test:
+`python <skill-dir>/scripts/selftest_training_data.py --checker <ersilia checkout>`.
 
 ### Step 1 — Find the data
 
@@ -504,8 +528,8 @@ Search in the order the reference gives ("Where to look"): Hub records of shared
 components, the template repo and its checkpoints, the full upstream tree, the deposits,
 the paper source, the model bundle. Then confirm that this data trained the shipped
 weights ("Confirm which data trained the shipped weights"). For Representation and
-Sampling models, list each data dependency with its `data_role` instead (see the
-reference).
+Sampling models, list each dataset the model depends on as a library, with its
+`dataset_role` (see the reference).
 
 **Gate 1 — Data.** Show what you found: dataset, where it is (URL, path, DOI, release),
 number of molecules, which file the model was trained on, and how you confirmed it
@@ -515,19 +539,20 @@ Options:
 
 - **Use this** (store it, or for a public corpus, record a pointer)
 - **Another source**: the user gives a path or URL
-- **No data available**: a README only; offer the statuses that fit (`unreleased`,
-  `confidential`, `no_training_set`…) and ask for the reason
-- **Pointer only**: record it in `provenance.csv` but store nothing
+- **No data available**: a record without files; offer the statuses that fit
+  (`unreleased`, `confidential`, `no_training_set`…) and ask for the reason
+- **Pointer only**: a library with the status `pointer`; nothing stored
 - **Rebuild it** from published rules and public data, only when the authors describe
   the build exactly; not the default
 
 ### Step 2 — Map outputs to files (Annotation only)
 
 Write one `smiles,value` file per output column of `run_columns.csv` into
-`model/framework/fit/training_data/`, following the extraction rules in the reference: take
-the threshold from the model, never choose one; drop only declared sentinels; keep the train
-split. Run `python <skill-dir>/scripts/build_training_data.py <repo> --suggest-names` to
-check the file names.
+`model/framework/fit/training_data/data/`, following the extraction rules in the
+reference: take the threshold from the model, never choose one; drop only declared
+sentinels; keep the train split. Run
+`python <skill-dir>/scripts/build_training_data.py <repo> --suggest-names` to check the
+file names.
 
 **Gate 2 — Mapping.** Show a table: output column → source file and column → threshold and
 where it came from → rows. For outputs without a file, the proposed status and reason.
@@ -549,58 +574,101 @@ gives the licence and its source); **record as `NOASSERTION`**.
 Write `training_data.json` from the answers, then:
 
 ```bash
-python <skill-dir>/scripts/build_training_data.py <template-repo-path>
+python <skill-dir>/scripts/build_training_data.py <template-repo-path>         # shows the changes
+python <skill-dir>/scripts/build_training_data.py <template-repo-path> --yes   # writes them
 python <skill-dir>/scripts/check_training_data.py <template-repo-path>
 ```
 
-The builder computes row and positive counts from the files and writes `manifest.csv`,
-`coverage.csv` or `provenance.csv`, and `README.md`. It writes nothing if an output column
-is unexplained. Fix every error the check reports. Run the builder again after each later
-gate so the README shows every approval: it reuses the RDKit counts of files that did not
-change, so a rebuild takes seconds even for millions of SMILES. Before the first upload, an
-`access.json` without `fit` is only a flag: the upload adds the key.
+The builder computes for each entry with a file its `sha256` (right after `file`),
+`n_rows`, `n_positives` for binary and binarised data, and `n_unparseable_smiles` when
+RDKit is installed, all from the files, and the one-sentence `README.md`. It prints every
+value it changes, with the old one, and writes only with `--yes`. The check runs ersilia's
+checker on the record, then checks the files: each one exists, its sha256, row and
+positive counts match, endpoint files have the columns `smiles,value` (0 or 1 for binary
+and binarised data), no file in `data/` is missing from the record, the endpoints follow
+`run_columns.csv` in order. It changes nothing. Fix every error it reports, and run the
+builder again after any change to a data file.
 
 **Gate 4 — Bucket.** Propose public or private, following the rule in the reference: private
 only for stored proprietary data or confidential partner data. Give the reason, and say if
-the same data is also in `model/checkpoints/` (then it is public anyway). The user confirms or
-changes it. A choice against the rule goes into the README as a note.
+the same data is also in `model/checkpoints/` (then it is public anyway, and
+`licence_note` says where; the upload then needs `--proprietary-already-public`). The user
+confirms or changes it.
 
 ### Step 5 — Upload
 
 ```bash
-python <skill-dir>/scripts/upload_training_data.py <template-repo-path> --bucket <public|private> --dry-run
+python <skill-dir>/scripts/upload_training_data.py <template-repo-path> --bucket <public|private>
 ```
 
-**Gate 5 — Upload.** Show the dry-run output: number of files, size, bucket, the exact
-lines it adds to `.gitignore`, the `access.json` change, and its `git:` line (what will
-need a commit). Quote those lines; do not describe them from memory. Upload only on a yes:
+Without `--yes` it only prints the plan and changes nothing. **Gate 5 — Upload.** Show the
+plan: number of files, size, bucket, flags, the sha256 values it would add to
+`training_data.json`, the lines it adds to and removes from `.gitignore`, the
+`access.json` change, the old-layout files it found in eosvc, and its `git:` line (what
+will need a commit). Quote those lines; do not describe them from memory. Upload only on
+a yes:
 
 ```bash
-python <skill-dir>/scripts/upload_training_data.py <template-repo-path> --bucket <public|private>
+python <skill-dir>/scripts/upload_training_data.py <template-repo-path> --bucket <public|private> --yes
 rm -rf <template-repo-path>/.eosvc
 ```
 
-It needs the `eosvc` conda environment and the AWS CLI with the eosvc credentials (it lists
-both buckets). The script refuses to run if `fit/training_data/` already has files in either bucket
-(eosvc overwrites without warning), and never commits. It adds `fit` to `access.json` and
-the eosvc block to `.gitignore` when they are missing, and keeps any existing `fit` value.
+It needs eosvc 1.4.0 or later (`eosvc sha256`) in the `eosvc` conda environment, and the
+AWS CLI with the eosvc credentials (it lists both buckets). With `--yes` it writes the
+missing sha256 values, `README.md`, `access.json` and `.gitignore`, uploads only
+`fit/training_data/data` and `fit/training_data/README.md`, then reads back the sha256
+that eosvc stored with each file, compares it with the record, and checks that
+`training_data.json` did not reach S3. It stops before writing anything if a recorded
+sha256 no longer matches its file, if stored proprietary data would go public without
+`--proprietary-already-public`, or if `data/` is already in eosvc (eosvc overwrites
+without warning: see "Replace stored data" below). It never commits and never deletes:
+files of the old layout (`manifest.csv`, `coverage.csv`, `provenance.csv`, CSVs directly
+in `training_data/`, an old `training_data.json`) stay in eosvc. Removing them is a
+separate step that needs the user's yes.
+
+Upload before the pull request is opened: its check compares the sha256 in the record with
+the one in eosvc, and a record on the default branch must have its data in eosvc. Commit
+`training_data.json`, `.gitignore` and `access.json` with the model.
 
 End the phase with a short summary for the user: files and rows, licence and basis, bucket,
-and any flag (NC, ND, proprietary, `NOASSERTION`, weak basis) for the PR's review notes.
+the answers at each gate, and any flag (NC, ND, proprietary, `NOASSERTION`, weak basis)
+for the PR's review notes.
 
 ### Refit of a model already in the Hub
 
-Every Hub model already has `fit/training_data/`. When a model is refitted on new data:
+When a model is refitted on new data:
 
 1. `gh repo clone ersilia-os/<id> <dir> -- --depth 1`. Do not change code, checkpoints or
    `metadata.yml` beyond the refit itself.
-2. Run Steps 1–5 on the clone. `fit/training_data/` already exists in eosvc, so the upload
-   script stops: explain this to the user. Replacing stored objects needs an explicit
-   decision by the user, and the old objects are never deleted by this skill.
+2. Run Steps 1–4 on the clone. If its `data/` is already in eosvc, Step 5 uses the
+   replace script instead of the upload script.
 
-Some repos keep the `fit/` skeleton in git with `model/framework/fit/**` and `!`
-exceptions in `.gitignore`. The upload script leaves those lines alone; never add
-`model/framework/fit/*` on top of them.
+### Replace stored data
+
+Use this for data files already in eosvc: a refit, or a fix found in review.
+
+```bash
+python <skill-dir>/scripts/replace_training_data.py <repo> --bucket <public|private>
+```
+
+Run the builder with `--yes` first: the record must hold the sha256 of the new files. The
+plan runs the check, downloads the stored `data/` to a temporary folder and lists every
+file as `same`, `changed`, `new` or `stale` (stored but no longer local), with row counts.
+It stops if a data file would change (needs a decision, then `--allow-data-change`), if
+stored files would be left behind (`--keep-stale` accepts that; the script never
+deletes), or if nothing changed. `--bucket` must match `access.json`. Show the list to the
+user and replace only on a yes, with `--yes`: the stored files are kept in a backup folder
+(printed; keep it until the change is accepted), the new ones are uploaded, their stored
+sha256 values compared and the files downloaded again to confirm them. Then commit
+`training_data.json` in a pull request and merge it soon: until then the record on the
+default branch no longer matches eosvc.
+
+### Check any Hub model without a clone
+
+`python <skill-dir>/scripts/check_training_data.py --remote <id> [<id> ...]` reads the
+record, `run_columns.csv` and `access.json` from GitHub and compares the sha256 of each
+file with the one stored in the public bucket, with no credentials and no download.
+`--with-data` downloads the files and runs every check.
 
 ---
 
@@ -609,8 +677,9 @@ exceptions in `.gitignore`. The upload script leaves those lines alone; never ad
 Before declaring the work done, verify:
 
 - [ ] `model/checkpoints/` contains all required files, and `main.py` loads them from there (no downloads at run time). It is committed to git unless a file is 100 MiB or larger; then it is gitignored, named in `access.json` and uploaded with eosvc. A populated `model/framework/fit/` is always on eosvc
-- [ ] `model/framework/fit/training_data/` built, `check_training_data.py` passes, and it is
-  uploaded to the bucket the user confirmed; the gates' answers are in `training_data.json`
+- [ ] `model/framework/fit/training_data/training_data.json` built, `check_training_data.py`
+  passes, its data files and `README.md` are uploaded to the bucket the user confirmed,
+  and the record itself is in git (`.gitignore` ends with the `#eosvc managed` block)
 - [ ] `mock.txt`, `.gitattributes` and `.eosvc/` deleted from the template root
 - [ ] `model/framework/code/main.py` defines top-level `load_tool()` and `run_tool(model, input_file, output_file)`, keeps the template's `__main__` block, does no work at module level, and runs end-to-end without errors; `run.sh` is unchanged (the default single line)
 - [ ] `model/framework/columns/run_columns.csv` has correct headers and follows naming rules
