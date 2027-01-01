@@ -144,6 +144,82 @@
           "text": "The script does not pass hardcoded values for s=, linewidth=, or fontsize= parameters"
         }
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Plot a heatmap of a 20x20 correlation matrix between molecular descriptors, with a colorbar.",
+      "expected_output": "Python script using stylia.create_figure(1, 1, width=0.5, height=0.5), ax.imshow (or pcolormesh) with a registered stylia diverging colormap such as cmap=\"stylia.plum_mint\", fig.colorbar(), stylia.label(), stylia.save_figure(). Defaults to slide + ersilia.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "no-plt-figure",
+          "text": "The script does not use plt.figure(), plt.subplots(), or any raw matplotlib figure constructor"
+        },
+        {
+          "id": "uses-create-figure",
+          "text": "The script uses stylia.create_figure() to create the figure"
+        },
+        {
+          "id": "uses-stylia-label",
+          "text": "The script uses stylia.label() for axis labels/title, not ax.set_xlabel() or ax.set_ylabel()"
+        },
+        {
+          "id": "square-panel",
+          "text": "The script uses width=0.5, height=0.5 for the single square heatmap panel"
+        },
+        {
+          "id": "uses-registered-cmap",
+          "text": "The heatmap passes a registered stylia colormap by name (cmap=\"stylia.<name>\"), preferably a diverging one for correlations, not a built-in matplotlib colormap such as viridis or RdBu"
+        },
+        {
+          "id": "has-colorbar",
+          "text": "The script adds a colorbar for the heatmap"
+        },
+        {
+          "id": "uses-save-figure",
+          "text": "The script uses stylia.save_figure() and not plt.savefig() or plt.show()"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Make a line plot of training and validation loss over 50 epochs. I need one version for the paper and one for my talk next week.",
+      "expected_output": "Python script that draws the plot with a helper function accepting ax, and loops over two stylia.context() blocks (print + article for the paper, slide + ersilia for the talk), creating and saving each figure inside its block with save_figure(..., fig=fig).",
+      "files": [],
+      "assertions": [
+        {
+          "id": "no-plt-figure",
+          "text": "The script does not use plt.figure(), plt.subplots(), or any raw matplotlib figure constructor"
+        },
+        {
+          "id": "uses-create-figure",
+          "text": "The script uses stylia.create_figure() to create the figure"
+        },
+        {
+          "id": "uses-stylia-label",
+          "text": "The script uses stylia.label() for axis labels/title, not ax.set_xlabel() or ax.set_ylabel()"
+        },
+        {
+          "id": "uses-context",
+          "text": "The script uses stylia.context(format=..., style=...) to make the two versions, rather than calling set_format()/set_style() back and forth"
+        },
+        {
+          "id": "paper-and-talk-settings",
+          "text": "The paper version uses format 'print' and style 'article'; the talk version uses format 'slide' and style 'ersilia'"
+        },
+        {
+          "id": "figure-inside-context",
+          "text": "Each figure is created and saved inside its stylia.context() block"
+        },
+        {
+          "id": "saves-explicit-fig",
+          "text": "Each figure is saved with stylia.save_figure(..., fig=fig) to two different files"
+        },
+        {
+          "id": "helper-accepts-ax",
+          "text": "The plotting code is a helper function that accepts ax and is reused for both versions"
+        }
+      ]
     }
   ]
 }
